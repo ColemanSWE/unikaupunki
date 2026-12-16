@@ -20,6 +20,16 @@ function speckleGlsl({ scale, detail, roughness, stops }: NonNullable<MaterialPr
     }`
 }
 
+/** Two colours in square tiles, level with the floor. */
+const checkerGlsl = ({ size, a, b }: NonNullable<MaterialPreset['checker']>) => /* glsl */ `
+    {
+      // Averaged over the pixel, so far tiles blend to grey instead of crawling as you walk.
+      vec2 at = vObject.xy / ${glslFloat(size)};
+      vec2 w = max(fwidth(at), 1e-4);
+      vec2 i = 2.0 * (abs(fract((at - 0.5 * w) * 0.5) - 0.5) - abs(fract((at + 0.5 * w) * 0.5) - 0.5)) / w;
+      diffuseColor.rgb *= mix(${glslVec3(b)}, ${glslVec3(a)}, 0.5 - 0.5 * i.x * i.y);
+    }`
+
 /** Water's horizontal streaks: the slope of the same noise the Bump node reads. */
 function rippleGlsl({ scale, strength, detail }: NonNullable<MaterialPreset['ripple']>): string {
   const h = (offset: string) =>
@@ -40,11 +50,18 @@ function rippleGlsl({ scale, strength, detail }: NonNullable<MaterialPreset['rip
  * Bryce's model, so lights, hard shadows and maps stay Three's. The patch swaps in the flat ambient colour,
  * the sharp mirror and the distance haze.
  *
- * shared holds the scene's uniforms: the sky, the reflection textures and the light band (see SceneView).
- * mirrorsScene is for the live object localCube is drawn around; everything else mirrors only the sky. It's
- * compiled in, not switched, because WebGL refuses a draw into a texture the shader can also read.
+ * shared holds the place's uniforms: its sky, its reflection textures and its light band (see Place).
+ *
+ * mirrors says what a surface can reflect besides the sky. It's compiled in, not switched, because WebGL refuses
+ * a draw into a texture the shader can also read:
+ *   plane  the place's one level mirror, water or a polished floor, from the mirrored camera's picture
+ *   cube   the disc, from a cube map drawn around it
  */
-export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrorsScene = false): MeshPhongMaterial {
+export function createBryceMaterial(
+  p: MaterialPreset,
+  shared: Uniforms,
+  mirrors: 'sky' | 'plane' | 'cube' = 'sky',
+): MeshPhongMaterial {
   const alpha = p.specSize * p.specSize
   const mat = new MeshPhongMaterial({
     color: new Color().setRGB(p.diffuse[0], p.diffuse[1], p.diffuse[2]),
@@ -52,7 +69,7 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
     shininess: Math.min(2 / (alpha * alpha) - 2, 20000),
     dithering: true,
   })
-  const isWater = p.ripple !== undefined
+  const isPlane = mirrors === 'plane'
   const own: Uniforms = {
     bDiffuseAmt: { value: p.diffuseAmt },
     bAmbient: { value: new Vector3(...p.ambient).multiplyScalar(p.ambientAmt) },
@@ -84,7 +101,7 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
         uniform float hazeDist, hazeAmount, hazeOn;
         uniform sampler2D planarMap, planarDepth;
         uniform mat4 planarMatrix;
-        uniform float planarOn;
+        uniform float planarOn, hasWater;
         uniform vec3 waterBody, waterMirror;
 
         vec3 inPlanar(vec3 p) {
@@ -97,7 +114,7 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
         uniform vec3 bandCol;
         uniform float bandHeight, bandWidth, rippleTime;`,
       )
-      .replace('#include <map_fragment>', `#include <map_fragment>${p.speckle ? speckleGlsl(p.speckle) : ''}
+      .replace('#include <map_fragment>', `#include <map_fragment>${p.speckle ? speckleGlsl(p.speckle) : ''}${p.checker ? checkerGlsl(p.checker) : ''}
         vec3 bBase = diffuseColor.rgb;
         diffuseColor.rgb *= bDiffuseAmt;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${p.ripple ? rippleGlsl(p.ripple) : ''}`)
@@ -107,23 +124,27 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
         vec3 toFrag = normalize(vWorld - cameraPosition);
         vec3 worldN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
         vec3 refl = reflect(toFrag, worldN);
-        ${isWater ? 'refl.y = abs(refl.y); // a ripple steep enough to aim down would meet another ripple' : ''}
+        ${p.ripple ? 'refl.y = abs(refl.y); // a ripple steep enough to aim down would meet another ripple' : ''}
         ${
-          isWater
+          isPlane
             ? 'vec3 seen = brycesky(refl, 1.0);'
             : /* glsl */ `
-        // Aimed down, a mirror sees the water, and the sky in that.
-        vec3 seen = brycesky(vec3(refl.x, abs(refl.y), refl.z), 1.0);
-        if (refl.y < 0.0) seen = waterBody + waterMirror * seen;`
+        // Where there's water, a mirror aimed down sees it, and the sky in that.
+        bool atWater = hasWater > 0.5 && refl.y < 0.0;
+        vec3 seen = brycesky(atWater ? refl * vec3(1.0, -1.0, 1.0) : refl, 1.0);
+        if (atWater) seen = waterBody + waterMirror * seen;`
         }
         ${
-          isWater
+          isPlane
             ? /* glsl */ `
         if (planarOn > 0.5) {
           // Follow the reflected ray through the mirrored camera's picture until it goes behind something. Near
           // steps are short, so a reflection stays joined to whatever stands in the water.
           float near = 0.0, far = 0.12;
           vec3 q;
+          ${
+            p.ripple
+              ? /* glsl */ `
           for (int i = 0; i < 12; i++) {
             q = inPlanar(vWorld + refl * far);
             if (q.z > texture2D(planarDepth, q.xy).r) break;
@@ -134,6 +155,8 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
             float mid = 0.5 * (near + far);
             q = inPlanar(vWorld + refl * mid);
             if (q.z > texture2D(planarDepth, q.xy).r) far = mid; else near = mid;
+          }`
+              : '// Flat: the ray stays on one pixel of the picture, however far it goes.'
           }
           vec4 hit = texture2D(planarMap, inPlanar(vWorld + refl * far).xy);
           seen = seen * (1.0 - hit.a) + hit.rgb;
@@ -141,7 +164,7 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
             : ''
         }
         ${
-          mirrorsScene
+          mirrors === 'cube'
             ? /* glsl */ `
         {
           // Aim at where the ray meets a sphere round the object, so near things don't slide about.
@@ -165,6 +188,6 @@ export function createBryceMaterial(p: MaterialPreset, shared: Uniforms, mirrors
       )
   }
   // Materials with different GLSL must not share a compiled program.
-  mat.customProgramCacheKey = () => JSON.stringify([p.speckle, p.ripple, mirrorsScene])
+  mat.customProgramCacheKey = () => JSON.stringify([p.speckle, p.checker, p.ripple, mirrors])
   return mat
 }

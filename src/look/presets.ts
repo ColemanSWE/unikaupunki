@@ -31,6 +31,7 @@ export interface MaterialPreset {
   reflect: number
   reflectCol: Rgb
   speckle?: { scale: number; detail: number; roughness: number; stops: [number, Rgb][] }
+  checker?: { size: number; a: Rgb; b: Rgb }
   ripple?: { scale: Rgb; strength: number; detail: number }
 }
 

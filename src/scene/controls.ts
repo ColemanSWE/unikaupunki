@@ -1,0 +1,126 @@
+import type { Intent } from './player'
+
+const TURN_PER_PIXEL = 0.0042
+const TURN_SPEED = 1.9
+const STICK_REACH = 46
+/** A touch that lands here, left of the middle and below the top third, is for walking. */
+const STICK_WIDTH = 0.45
+const STICK_TOP = 0.35
+
+const WALK_KEYS: Record<string, [forward: number, right: number, turn: number]> = {
+  KeyW: [1, 0, 0],
+  KeyS: [-1, 0, 0],
+  KeyA: [0, -1, 0],
+  KeyD: [0, 1, 0],
+  KeyQ: [0, 0, 1],
+  KeyE: [0, 0, -1],
+  ArrowUp: [1, 0, 0],
+  ArrowDown: [-1, 0, 0],
+  ArrowLeft: [0, 0, 1],
+  ArrowRight: [0, 0, -1],
+}
+
+export interface Stick {
+  left: number
+  top: number
+  x: number
+  y: number
+}
+
+/**
+ * Turns keys, mouse and fingers into walking and looking. Each pointer has one job from the moment it lands:
+ * the stick, looking round, or whatever grab() claims it for.
+ */
+export class Controls {
+  stick: Stick | undefined
+  onstick: (stick: Stick | undefined) => void = () => {}
+  private readonly held = new Set<string>()
+  private stickPointer: number | undefined
+  private look: { pointer: number; x: number; y: number } | undefined
+  private turned = 0
+  private tilted = 0
+
+  keydown(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (!(e.code in WALK_KEYS) && !e.code.startsWith('Shift')) return
+    // Arrows on the disc's slider move the disc.
+    if (e.target instanceof HTMLInputElement && e.code.startsWith('Arrow')) return
+    this.held.add(e.code)
+    if (e.code.startsWith('Arrow')) e.preventDefault()
+  }
+
+  keyup(e: KeyboardEvent): void {
+    this.held.delete(e.code)
+  }
+
+  /** Lets go of everything, for when the window loses focus mid-stride. */
+  release(): void {
+    this.held.clear()
+    this.look = undefined
+    this.stickPointer = undefined
+    this.setStick(undefined)
+  }
+
+  pointerdown(e: PointerEvent): void {
+    const forStick = e.clientX < innerWidth * STICK_WIDTH && e.clientY > innerHeight * STICK_TOP
+    if (e.pointerType === 'touch' && forStick && this.stickPointer === undefined) {
+      this.stickPointer = e.pointerId
+      this.setStick({ left: e.clientX, top: e.clientY, x: 0, y: 0 })
+    } else if (!this.look) {
+      this.look = { pointer: e.pointerId, x: e.clientX, y: e.clientY }
+    }
+  }
+
+  pointermove(e: PointerEvent): void {
+    if (e.pointerId === this.stickPointer && this.stick) {
+      const x = e.clientX - this.stick.left
+      const y = e.clientY - this.stick.top
+      const k = Math.min(STICK_REACH / Math.max(Math.hypot(x, y), 1), 1)
+      this.setStick({ ...this.stick, x: x * k, y: y * k })
+    } else if (e.pointerId === this.look?.pointer) {
+      // The picture follows the pointer, as if you'd taken hold of it.
+      this.turned += (e.clientX - this.look.x) * TURN_PER_PIXEL
+      this.tilted += (e.clientY - this.look.y) * TURN_PER_PIXEL
+      Object.assign(this.look, { x: e.clientX, y: e.clientY })
+    }
+  }
+
+  pointerup(e: PointerEvent): void {
+    if (e.pointerId === this.look?.pointer) this.look = undefined
+    if (e.pointerId !== this.stickPointer) return
+    this.stickPointer = undefined
+    this.setStick(undefined)
+  }
+
+  get looking(): boolean {
+    return this.look !== undefined
+  }
+
+  /** What has been asked for since the last call. */
+  read(seconds: number): Intent & { turn: number; tilt: number } {
+    let forward = 0
+    let right = 0
+    let turn = this.turned
+    const tilt = this.tilted
+    this.turned = this.tilted = 0
+    let hurry = false
+    for (const code of this.held) {
+      const [f, r, t] = WALK_KEYS[code] ?? [0, 0, 0]
+      forward += f
+      right += r
+      turn += t * TURN_SPEED * seconds
+      hurry ||= code.startsWith('Shift')
+    }
+    if (this.stick) {
+      forward -= this.stick.y / STICK_REACH
+      right += this.stick.x / STICK_REACH
+    }
+    const clamp = (n: number) => Math.min(Math.max(n, -1), 1)
+    return { forward: clamp(forward), right: clamp(right), hurry, turn, tilt }
+  }
+
+  private setStick(stick: Stick | undefined): void {
+    this.stick = stick
+    this.onstick(stick)
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, cutoffFor } from './score'
+import { chordLevelFor, cutoffFor, mixFor } from './score'
 
 describe('BeatClock', () => {
   it('converts both ways from a late start', () => {
@@ -41,5 +41,22 @@ describe('the disc', () => {
 
   it('stays at a level the mix can hold', () => {
     for (const d of [0, 0.5, 1]) expect(chordLevelFor(d)).toBeGreaterThan(0.1)
+  })
+})
+
+describe('walking between places', () => {
+  it('sounds the same on both sides of a threshold', () => {
+    const before = mixFor('shore', [{ to: 'hall', distance: 0 }])
+    const after = mixFor('hall', [{ to: 'shore', distance: 0 }])
+    expect(before.shore).toBeCloseTo(after.shore)
+    expect(before.hall).toBeCloseTo(after.hall)
+  })
+
+  it('leaves the far place silent out of earshot, at a steady loudness all the way', () => {
+    expect(mixFor('shore', [{ to: 'hall', distance: 30 }]).hall).toBeCloseTo(0)
+    for (const distance of [0, 1, 3, 6, 9]) {
+      const { shore, hall } = mixFor('shore', [{ to: 'hall', distance }, { to: 'hall', distance: 20 }])
+      expect(shore ** 2 + hall ** 2).toBeCloseTo(1)
+    }
   })
 })

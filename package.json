@@ -10,8 +10,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "compare": "node scripts/compare.mjs",
-    "bench": "blender -b --python-exit-code 1 --python blender/bench.py --",
-    "drive": "node scripts/drive.mjs"
+    "drive": "node scripts/drive.mjs",
+    "rooms": "blender -b --python-exit-code 1 --python blender/rooms.py --"
   },
   "dependencies": {
     "three": "^0.187.0"
