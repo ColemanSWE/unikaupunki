@@ -5,7 +5,7 @@
 The settings come from `scripts/bryce_look.py` in the absolution-engine repo, which was calibrated on 2026-12-09
 against frames from the real Bryce 3D 3.0. `bigSky`, `aero` and the water are its values. The granites follow the
 stone recipes in its `era_materials.py`, recoloured. `whiteNight` (peach horizon into deep blue, for this
-project's first lighting test), both granites and the chrome are first guesses, and meant to be tuned by eye.
+project's first lighting test), `coldNight`, the granites, the floor, the orange and the chrome are first guesses, and meant to be tuned by eye.
 
 What makes it Bryce and not modern Blender:
 
@@ -29,27 +29,25 @@ A material's preset name travels in the glTF's extras, so `BL.material("redGrani
 `createBryceMaterial(MATERIALS.redGranite)` in the browser with nothing to wire up. Downloaded models get these
 materials in Blender too. Image textures aren't carried across yet: add that with the first asset that needs one.
 
-## The hardest shot
+## How close it is
 
-A chrome disc moving over water between still pylons, 1600x900, against a full Cycles frame at the bottom, middle
-and top of its travel (2026-12-16):
+1600x900, each room from where you arrive, with the disc low and high and the doorways filled with flat colour
+(2026-12-16):
 
 | | Mean difference, of 255 | Pixels more than 24 out |
 | --- | --- | --- |
-| Live: everything drawn in the browser | 3.4 to 3.5 | 1.7% |
-| Hybrid: Cycles plate, live disc and water | 2.9 | 1.5% |
+| Quay | 2.3 | 0.9% |
+| Hall | 2.6 to 2.7 | 1.7% |
 
-What's left is mostly fine ripples in the reflections. Nothing slips, detaches or goes missing.
-
-**Recommendation: go live, and keep the plate for posters and checking.** The match is nearly the same, and live
-light can touch everything. In hybrid the light band doesn't appear on the pylons, only in their reflection,
-because the plate is already painted. Hybrid earns its place if a location has more geometry than a phone can draw.
+An earlier test put live objects over a Cycles plate. It matched only slightly better than drawing everything live,
+the light band couldn't fall on the painted stone, and nobody can walk around a plate, so it was dropped. It's in
+git history at 1769767.
 
 ## Known limits
 
-- Reflections: the water mirrors the scene and the disc mirrors its surroundings. Other surfaces mirror only sky
-  and water, not their neighbours. A second chrome object needs its own cube map.
-- One water level per scene. No glass or refraction yet.
-- The disc's shadow isn't in the plate, so in hybrid it wouldn't fall on still objects.
+- Each place has one level mirror, its water or its floor, and one disc that mirrors its surroundings. Other
+  surfaces mirror only sky and water, not their neighbours, so keep them matt or nearly so. A second chrome object
+  needs its own cube map.
+- No glass or refraction yet.
 - The sky and noise are worked out per pixel. Measured only on a desktop GPU; on a real phone, baking the sky to a
   texture is the first thing to try.

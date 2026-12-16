@@ -16,8 +16,8 @@ Add a row when the asset goes in, not later. Keep the author's credit line exact
 
 | Asset | Made by |
 | --- | --- |
-| Bench scene: geometry, granite, chrome, water, sky, plate and poster | `blender/bench.py`, `blender/bryce_look.py` |
-| Placeholder chord, pulse and room reverb | `src/audio/` (synthesised in the browser) |
+| The two rooms: geometry, stone, chrome, water, sky and poster | `blender/rooms.py`, `blender/bryce_look.py`, `scripts/drive.mjs --poster` |
+| Placeholder chords, bells, pulse and room reverb | `src/audio/` (synthesised in the browser) |
 
 ## From elsewhere
 
