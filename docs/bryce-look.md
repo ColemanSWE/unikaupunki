@@ -22,7 +22,9 @@ smooth gradients and no artificial damage.
 
 `look/bryce.json` feeds `blender/bryce_look.py` (Cycles nodes) and `src/look/` (GLSL on Three's Phong material,
 which is already Bryce's model). The GLSL includes Blender's own noise and hash, so clouds and granite speckles
-land in the same places in both. Change numbers in the JSON; change a formula in both places, then run
+land in the same places in both. The browser saves work in three ways that don't move anything: the clouds' noise is
+drawn once into a texture as a place loads (`bakeClouds`), granite leaves out layers finer than a pixel, and ripples
+get their slope directly instead of by sampling to each side. Change numbers in the JSON; change a formula in both places, then run
 `npm run compare`.
 
 A material's preset name travels in the glTF's extras, so `BL.material("redGranite", sky)` in Blender is
@@ -36,12 +38,12 @@ materials in Blender too. Image textures aren't carried across yet: add that wit
 
 | | Mean difference, of 255 | Pixels more than 24 out |
 | --- | --- | --- |
-| Quay | 2.3 | 0.9% |
-| Hall | 2.6 to 2.7 | 1.7% |
+| Quay | 2.1 | 0.8% |
+| Hall | 2.5 to 2.6 | 1.6 to 1.7% |
 
 An earlier test put live objects over a Cycles plate. It matched only slightly better than drawing everything live,
 the light band couldn't fall on the painted stone, and nobody can walk around a plate, so it was dropped. It's in
-git history at 1769767.
+git history at d2e31bd.
 
 ## Known limits
 
@@ -49,5 +51,5 @@ git history at 1769767.
   surfaces mirror only sky and water, not their neighbours, so keep them matt or nearly so. A second chrome object
   needs its own cube map.
 - No glass or refraction yet.
-- The sky and noise are worked out per pixel. Measured only on a desktop GPU; on a real phone, baking the sky to a
-  texture is the first thing to try.
+- Granite and ripples are still worked out per pixel, and granite is now the biggest cost of a frame. Not measured on
+  a real phone yet.

@@ -102,13 +102,12 @@ export class View {
     renderer.autoClear = false
     renderer.setClearColor(0, 0)
     // One for the place you're in, and one for each doorway you might see from it.
-    this.reflections = [4, 0, 0].map((samples) => ({
+    // Not multisampled: Three resolves the whole picture again after every draw into it, 30 ms a frame on a Retina
+    // screen (M4), and the result looked no different.
+    this.reflections = [0, 1, 2].map(() => ({
       target: new WebGLRenderTarget(1, 1, {
         type: HalfFloatType,
-        samples,
         stencilBuffer: true,
-        // Needed for doorways, but never read back. Resolving it cost 60 ms a frame on Windows (ANGLE on D3D11).
-        resolveStencilBuffer: false,
         depthTexture: new DepthTexture(1, 1, UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, DepthStencilFormat),
       }),
       camera: fixedCamera(),
@@ -123,7 +122,7 @@ export class View {
     const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
     const loader = new GLTFLoader()
     const roots = await Promise.all(specs.map((s) => loader.loadAsync(s.url)))
-    const view = new View(renderer, roots.map((gltf, i) => new Place(i, gltf.scene, specs[i].sky)))
+    const view = new View(renderer, roots.map((gltf, i) => new Place(renderer, i, gltf.scene, specs[i].sky)))
     // Compile with the clipping every real draw uses, or each program would be built twice.
     renderer.clippingPlanes = [NOWHERE, NOWHERE]
     await Promise.all(view.places.map((p) => renderer.compileAsync(p.scene, view.camera)))
@@ -140,7 +139,8 @@ export class View {
     this.camera.fov = Math.min(Math.max(FOV, tall), MAX_FOV)
     this.camera.updateProjectionMatrix()
     this.reflections.forEach(({ target }, i) => {
-      const scale = i === 0 ? ratio : ratio / 2
+      // On a dense screen one pixel per CSS pixel is plenty for a reflection.
+      const scale = i === 0 ? Math.min(ratio, 1) : ratio / 2
       target.setSize(Math.ceil(width * scale), Math.ceil(height * scale))
     })
   }
