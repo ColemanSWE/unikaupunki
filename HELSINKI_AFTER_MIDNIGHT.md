@@ -2,15 +2,17 @@
 
 *An interactive ambient album set in a Helsinki that never existed.*
 
-**Status** — Concept and prototype plan. The title is provisional. **Locations are wide open.** No landmark, starting scene, track count or running order has been chosen. The sketches at the end are there to borrow from, combine or discard.
+**Status** — Walkable prototype. The title is provisional. Two placeholder rooms test the idea of walking between places that can't be joined. **Sörnäinen is the first real location.** Its studies, and two possible neighbours, are in [docs/scene-studies.md](docs/scene-studies.md).
+
+*Changed on 16 December 2026: this was a set of still frames seen through a fixed camera. It's now one place you walk through, held together by impossible connections.*
 
 ## What we're making
 
-Open a link and find a still, impossibly precise view of Helsinki. Something familiar gives the place away, perhaps the shape of a station clock or the green of a passing tram. Then the tram rounds a corner and climbs into the sky. You drag it back down. The music slows with it.
+Open a link and find yourself standing in an impossibly precise Helsinki. Something familiar gives the place away, perhaps the shape of a station clock or the orange of a metro sign. You go down the stairs to the platform and come out on a rooftop. The music has changed, but the beat hasn't.
 
-Each scene is a playable piece of music. The artist supplies a composition that already works on its own. The visitor changes the performance by moving things in the picture. Someone who never touches a control should still enjoy watching and listening.
+Each place is a playable piece of music. The artist supplies a composition that already works on its own. The visitor changes the performance by moving things, and moves between pieces by walking. Someone who only stands and looks should still enjoy watching and listening.
 
-The long-term format is a collection of scenes, each with its own sound, visual logic and way of playing. The first release can stand on its own as **one polished scene, playable in a browser**. Aim for a portfolio demo in three to five focused days.
+The long-term format is a small city of places, each with its own sound, visual logic and way of playing, joined in ways a map couldn't show. The first release can stand on its own as **one polished place that leads somewhere wrong, playable in a browser**.
 
 ## Creative direction
 
@@ -20,8 +22,17 @@ Imagine an experimental Helsinki tourism CD-ROM made in 1998 by an electronic mu
 
 - Start with a detail someone who knows Helsinki could recognise in silhouette. Gather reference photos of the architecture, materials and street furniture.
 - Borrow a second detail from somewhere else in the city. Give the two a spatial relationship that couldn't exist. A familiar staircase might continue below the Baltic, with a different station waiting at the bottom.
-- Give each view one impossible rule. Let the visitor discover it through movement, reflection or sound.
-- Compose through a fixed camera in Blender. Leave room for the eye to rest and enough separation to pick out playable objects on a phone.
+- Give each place one impossible rule. Let the visitor discover it by walking, or through reflection or sound.
+- Keep places small: a square, a bridge, a platform. Let the connections make the city feel big.
+- Compose the view people arrive to, and the view through each doorway. Those are the frames you can count on. Leave room for the eye to rest and enough separation to pick out playable objects on a phone.
+
+### Join places that can't be joined
+
+- A doorway shows the other place live, and walking through it has no cut. Hide nothing: it's stranger when you can see it.
+- Let geography argue with itself. Stairs down can come out at the top of something. A lap of a kiosk can end in another square. A level walk can undo a descent.
+- Make the visitor able to check. The trick lands when they turn round, go back and find it's still true.
+- Give every connection a reason that belongs to the city: a metro stair, an underpass, a courtyard gate, a tram shelter.
+- Never strand anyone. Every place has a way on, and Reset always goes back to the start.
 
 ### Aim for a Bryce 3D render
 
@@ -37,12 +48,14 @@ Start with a short, looping arrangement. Give it a stable pulse or tonal centre 
 
 ## The first minute
 
-1. **Arrive.** Show the composed frame immediately, with a small title and an invitation to enable sound. Let the picture move gently while audio is off.
-2. **Listen.** A tap starts the score from a deliberate opening state. One object moves in time with a sound the visitor can pick out.
-3. **Play.** The object responds to a pointer, touch or keyboard focus. Moving it changes something obvious in both the picture and the music. A second object invites a different gesture.
-4. **Leave it running.** The arrangement keeps playing in its new state. The visitor can mute it or return to the original composition with one action.
+1. **Arrive.** Show the composed view immediately, with a small title and an invitation to enable sound. Let the picture move gently while audio is off.
+2. **Walk.** A few steps are enough to learn the controls. Something in view is plainly somewhere else.
+3. **Listen.** A tap starts the score. One object moves in time with a sound the visitor can pick out.
+4. **Play.** The object responds to a pointer, touch or keyboard focus. Moving it changes something obvious in both the picture and the music.
+5. **Cross.** The other place is heard before it's reached. At the threshold both are equally loud, and the beat carries through.
+6. **Leave it running.** The arrangement keeps playing in its new state. The visitor can mute it or return to the start with one action.
 
-Keep controls at the edges of the frame. The first version needs sound, reset and a short interaction hint. Give playable objects accessible names and keyboard controls. Make the first interaction discoverable without hover.
+Keep controls at the edges of the frame: sound, reset and a short hint. Walk with the keyboard or a left thumb, look by dragging. Give playable objects accessible names and keyboard controls. Make the first interaction discoverable without hover.
 
 ## A small prototype to test the idea
 
@@ -54,55 +67,56 @@ Before modelling a landmark, try these three behaviours with primitive geometry 
 | Tap one of three lamps | The lamp glows immediately, then pulses on its beat | A bell pattern joins or leaves on the next beat |
 | Turn a ring | A reflection rotates around its rim | The melody moves through a small set of chord voicings |
 
-Build the disc first. If opening the filter feels satisfying with a plain disc and a single chord, the interaction is worth spending art time on. If the connection is hard to hear, simplify the mix before adding more controls.
+The disc is built, in both test rooms. Judge it by ear: if opening the filter feels satisfying with a plain disc and a single chord, the interaction is worth spending art time on. If the connection is hard to hear, simplify the mix before adding more controls.
 
 For continuous gestures, smooth audio changes to prevent clicks. For changes that wait for a beat, acknowledge the input visually right away and show the moment the sound enters. Keep effects and levels within a comfortable range even when every layer plays.
 
-## Choosing the first scene
+## Choosing what to build next
 
-Spend the first couple of hours making two or three rough Blender compositions. New ideas are welcome. Use the same time limit for each and compare them at thumbnail size, then at phone width.
+For each new place, spend an hour on a rough version you can walk around, before any detail.
 
 - Can someone spot a specific piece of Helsinki without reading the title?
-- Is the impossible relationship clear in one frame?
+- Is there a reason to walk, and something to see from where you end up?
+- Is the impossible connection clear to someone who turns round and checks it?
 - Can you point to two objects and imagine what each sounds like?
-- Can those objects move convincingly without rebuilding the entire environment in real time?
-
-Choose the strongest combination of picture and interaction. Save a reference render, a quick sound sketch and a sentence describing the impossible rule. Those three things are the brief for the rest of the build.
+- Can its part play over the neighbouring place's without a clash?
 
 ## Rendering and engineering plan
 
-**Proposed starting point** — Blender and Cycles for art direction, Three.js and TypeScript for the live scene, and Web Audio for sound. Try a hybrid render first. The amount of geometry that needs to run live is an open technical decision.
+**Everything is drawn live** in Three.js and TypeScript, with Web Audio for sound. Blender builds the geometry, and Cycles renders the reference the browser is measured against. The look, the method and the numbers are in [docs/bryce-look.md](docs/bryce-look.md). A pre-rendered background was tested and dropped, because you can't walk around one.
 
-### Test the hardest shot early
+### Start from the real city
 
-Render a small sample with one moving reflective object near a surface that should reflect it. Compare the browser result against a full Cycles frame at both ends of the object's motion. Look for a baked shadow that stays behind, a missing reflection or a silhouette that slips when the screen resizes.
+Helsinki publishes its [3D city model](https://hri.fi/data/en/dataset/helsingin-3d-kaupunkimalli) and detailed street data under CC BY 4.0. Use them as a survey to trace: building outlines and heights, paving, steps, kerbs, trees and lamps. The photographed 3D mesh is good from the air and melts at eye level, so it guides the modelling and never ships. It dates from 2017; check it against current photos.
 
-If that shot works, proceed with the hybrid approach. If the illusion breaks, move the affected surface into the live scene, constrain the motion or change the composition. If the whole idea depends on moving architecture and changing reflections, test a fully real-time scene before committing to detailed assets.
+### Pipeline
 
-### Suggested pipeline
+1. **Fetch** — A script downloads the area's map data and mesh into a local folder that stays out of git.
+2. **Blender** — A script turns outlines and heights into clean, simple geometry. Model the recognisable parts by hand or find them under a free licence. Give walkable surfaces, the disc and the doorways the roles the browser reads.
+3. **Cycles** — Render the arrival view of each place for comparison.
+4. **Three.js** — Load the places, join them at their doorways, and check the crossing from both sides.
+5. **Audio** — Start or resume the audio context from the visitor's gesture. Every place's part shares one clock and key. Let the visuals read the same clock so a dropped frame doesn't move the beat.
+6. **Interaction** — Keep one set of scene values for both sound and graphics. Store the authored starting values so reset reliably restores the piece.
+7. **Delivery** — Ship a standalone static web build. Show a lightweight poster while assets load and retain it if graphics are unavailable.
 
-1. **Blender** — Build the camera, lighting and geometry in one master scene. Keep static elements and playable objects in separate collections. Give interactive objects stable names and useful pivots.
-2. **Cycles** — Render a clean background without the moving objects or their shadows. Keep high-quality source renders offline. Export only the masks, foreground layers and lighting references the browser actually needs.
-3. **Three.js** — Export the camera and live geometry as glTF. Match the framing and colour of the reference render. Use the same crop for the plate, live camera and pointer picking. Start with a locked view. Add parallax only if the layers hold up.
-4. **Audio** — Start or resume the audio context from the visitor's gesture. Schedule loops and note changes against the audio clock. Let the visuals read the same clock so a dropped frame doesn't move the beat. Consider Tone.js if sequencing becomes substantial.
-5. **Interaction** — Keep one set of scene values for both sound and graphics. For example, the disc's height drives both the position of the light and the filter frequency. Store the authored starting values so reset reliably restores the piece.
-6. **Delivery** — Ship a standalone static web build. Show a lightweight poster while assets load and retain it if graphics are unavailable. Keep the Blender project, audio masters and export notes separate from the files served to visitors.
+## Build order
 
-## First build schedule
-
-| Day | Work | End-of-day check |
+| Step | Work | Done when |
 | --- | --- | --- |
-| 1 | Compare compositions, sketch the score and test one live object against a rendered plate | A browser gesture changes both the image and the sound |
-| 2 | Finish the main forms and lighting, match the browser framing and add a second interaction | The scene is recognisable and playable with a mouse or touch |
-| 3 | Finish the short arrangement, tune the mix, add reset and mute, publish a preview build to a test environment when ready | A visitor can discover and play the piece without a walkthrough |
-| 4 | Refine reflections, motion, transitions, keyboard access and mobile performance | The illusion holds across the intended screen sizes |
-| 5 | Test the deployed build, capture a poster and a short performance, document the process | The project has a playable link and material for a portfolio entry |
+| 1 | Two plain rooms, an impossible staircase, walking, music that follows you | Built. It still has to feel good to someone who hasn't seen it |
+| 2 | Glass and image textures, checked against Cycles | A glass floor holds up next to the reference |
+| 3 | Sörnäinen, rough: real outlines, real heights, walkable | Someone who knows the square recognises it |
+| 4 | Its music and its playable glass panes, then its landmarks | A visitor can discover and play it without a walkthrough |
+| 5 | The stairs lead somewhere wrong: a first version of the next place | The connection survives turning round |
+| 6 | Real phones, keyboard access, the mix, a poster and a short capture | The list below is ticked |
 
-If time gets tight, keep the camera fixed, use two interactions and finish one musical passage. Cut the third interaction, extra animation and complex reflections first. Protect the time needed to make the sound and picture respond together.
+If time gets tight, finish one place and one connection. Cut extra places, extra objects and complex reflections first. Protect the time needed to make walking, sound and picture respond together.
 
 ## Ready to show
 
-- [ ] The opening frame works as a standalone image and reads clearly with the sound off.
+- [ ] The arrival view works as a standalone image and reads clearly with the sound off.
+- [ ] A first-time visitor walks through a doorway within a minute, and some turn round to check.
+- [ ] Every connection holds from both sides, with no cut, and nobody can fall or get stuck.
 - [ ] A first-time visitor can find the first gesture without instructions from the creator.
 - [ ] At least two objects produce distinct, audible changes with corresponding visual feedback.
 - [ ] The piece can run unattended for two minutes without obvious loop seams, drift or clipping.
@@ -113,7 +127,7 @@ If time gets tight, keep the camera fixed, use two interactions and finish one m
 
 ## Location sketchbook
 
-**Entirely optional.** These studies explore different ways to make an environment playable. They can share landmarks, swap musical ideas or give way to a completely different set of places.
+**Entirely optional.** These studies explore different ways to make an environment playable. They were written as single frames; read each one as the view a visitor arrives to. They can share landmarks, swap musical ideas or give way to a completely different set of places.
 
 | Study | Impossible view | Musical idea |
 | --- | --- | --- |
@@ -125,6 +139,6 @@ If time gets tight, keep the camera fixed, use two interactions and finish one m
 
 ## After the first scene
 
-Watch someone play before choosing what to build next. If they spend time finding a particular arrangement, try a shareable URL that restores it. If they leave it running, explore longer generative performances. If they keep asking what's beyond the frame, build a second location with a different musical rule.
+Watch someone play before choosing what to build next. If they spend time finding a particular arrangement, try a shareable URL that restores it. If they leave it running, explore longer generative performances. If they keep looking for another way out, add a connection before adding a place.
 
-Other possibilities include exporting a postcard, recording a performance and moving continuously between tracks. Wait until a second scene exists before generalising the project into a reusable scene framework.
+Other possibilities include exporting a postcard, and recording a performance. Wait until a second real place exists before generalising the project into a reusable framework.
