@@ -1,0 +1,14 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.4 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: #0d0b1c;
+  color: #f3e9ea;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  /* A drag on the disc mustn't scroll or zoom the page. */
+  touch-action: none;
+  overscroll-behavior: none;
+}
