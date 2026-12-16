@@ -41,7 +41,7 @@ materials in Blender too. Image textures aren't carried across yet: add that wit
 
 An earlier test put live objects over a Cycles plate. It matched only slightly better than drawing everything live,
 the light band couldn't fall on the painted stone, and nobody can walk around a plate, so it was dropped. It's in
-git history at 1769767.
+git history at d2e31bd.
 
 ## Known limits
 
