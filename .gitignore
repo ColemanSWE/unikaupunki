@@ -1,0 +1,14 @@
+node_modules/
+dist/
+blender/out/
+__pycache__/
+*.local
+.env
+.env.*
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Blender backups
+*.blend1
+*.blend2
