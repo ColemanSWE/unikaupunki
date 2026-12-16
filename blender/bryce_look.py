@@ -214,6 +214,17 @@ def material(preset, sky_name):
         nt.links.new(_noise(nt, obj, sp["scale"], sp["detail"], sp["roughness"]), ramp.inputs["Fac"])
         col = _mix(nt, 1.0, ramp.outputs["Color"], p["diffuse"], "MULTIPLY")
 
+    if "checker" in p:
+        ck = p["checker"]
+        # Half a tile off the floor's own plane, so rounding there can't flip the colours.
+        at = _vmath(nt, "ADD", obj, (0.0, 0.0, ck["size"] / 2)).outputs[0]
+        n = _n(nt, "ShaderNodeTexChecker")
+        nt.links.new(at, n.inputs["Vector"])
+        n.inputs["Scale"].default_value = 1.0 / ck["size"]
+        _plug(nt, n.inputs["Color1"], ck["a"])
+        _plug(nt, n.inputs["Color2"], ck["b"])
+        col = _mix(nt, 1.0, n.outputs["Color"], p["diffuse"], "MULTIPLY")
+
     nrm = None
     if "ripple" in p:
         rp = p["ripple"]
@@ -263,4 +274,17 @@ def material(preset, sky_name):
     nt.links.new(he.outputs[0], final.inputs[2])
     out = _n(nt, "ShaderNodeOutputMaterial")
     nt.links.new(final.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def flat(name, color):
+    """An unlit colour. Stands in for a portal, which Cycles can't draw."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    e = _n(nt, "ShaderNodeEmission")
+    _plug(nt, e.inputs["Color"], color)
+    out = _n(nt, "ShaderNodeOutputMaterial")
+    nt.links.new(e.outputs[0], out.inputs["Surface"])
     return m
