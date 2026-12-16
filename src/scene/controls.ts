@@ -44,7 +44,7 @@ export class Controls {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (!(e.code in WALK_KEYS) && !e.code.startsWith('Shift')) return
     // Arrows on the disc's slider move the disc.
-    if (e.target instanceof HTMLInputElement && e.code.startsWith('Arrow')) return
+    if (e.code.startsWith('Arrow') && e.target instanceof HTMLInputElement) return
     this.held.add(e.code)
     if (e.code.startsWith('Arrow')) e.preventDefault()
   }
@@ -100,15 +100,18 @@ export class Controls {
   read(seconds: number): Intent & { turn: number; tilt: number } {
     let forward = 0
     let right = 0
-    let turn = this.turned
+    let turning = 0
+    const turned = this.turned
     const tilt = this.tilted
     this.turned = this.tilted = 0
     let hurry = false
     for (const code of this.held) {
       const [f, r, t] = WALK_KEYS[code] ?? [0, 0, 0]
-      forward += f
-      right += r
-      turn += t * TURN_SPEED * seconds
+      // Oldest first, so the newest key wins. Adding them up would stop you dead whenever the next key goes down
+      // before the last one is up, which is how people change direction.
+      forward = f || forward
+      right = r || right
+      turning = t || turning
       hurry ||= code.startsWith('Shift')
     }
     if (this.stick) {
@@ -116,7 +119,7 @@ export class Controls {
       right += this.stick.x / STICK_REACH
     }
     const clamp = (n: number) => Math.min(Math.max(n, -1), 1)
-    return { forward: clamp(forward), right: clamp(right), hurry, turn, tilt }
+    return { forward: clamp(forward), right: clamp(right), hurry, turn: turned + turning * TURN_SPEED * seconds, tilt }
   }
 
   private setStick(stick: Stick | undefined): void {

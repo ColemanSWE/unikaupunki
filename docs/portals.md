@@ -25,7 +25,7 @@ Each doorway in sight is cut out of the picture with the stencil buffer, and the
 from where you would be standing there (`src/scene/view.ts`). Doorways seen through doorways go two deep; past that
 they're filled with the far sky's haze. Water and polished floors reflect doorways too, one deep.
 
-`npm run drive` compares the picture just before and just after each threshold. At most 0.2% of it changes.
+`npm run drive` compares the picture just before and just after each threshold. About 0.5% of it changes at most, one stride apart.
 
 ## Walking
 

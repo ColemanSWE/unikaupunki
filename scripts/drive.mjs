@@ -133,6 +133,16 @@ try {
   assert.deepEqual(await where(page), { place: 0, x: 0, y: (await where(page)).y, z: 11, yaw: 0 }, 'and takes you back to the start')
   const shoreFps = await speed(page)
 
+  // Changing direction with both keys down for a moment, as people do.
+  await page.keyboard.down('a')
+  await page.waitForTimeout(150)
+  await page.keyboard.down('d')
+  await page.waitForTimeout(500)
+  assert.ok(await page.evaluate(() => player.velocity.x > 4), 'the newest key wins')
+  await page.keyboard.up('a')
+  await page.keyboard.up('d')
+  await page.getByRole('button', { name: 'Reset' }).click()
+
   // Down the stairs, out into the hall, across it, and back by the arch.
   const quay = (await where(page)).y
   await walk(page, 'd', () => player.feet.x > 5.5)

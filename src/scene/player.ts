@@ -4,8 +4,9 @@ import type { Octree } from 'three/addons/math/Octree.js'
 import { crosses, turnOf, type Portal } from './portal'
 
 export const EYE_HEIGHT = 1.6
-const WALK = 3
-const HURRY = 5.2
+/** Metres a second. Faster than real walking, which feels like wading on a screen. */
+const WALK = 5
+const HURRY = 8.5
 const RADIUS = 0.3
 const HEAD = 1.75
 /** The tallest step you walk up or down without noticing. Anything deeper is an edge you stop at. */

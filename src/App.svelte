@@ -184,6 +184,7 @@
     {onpointermove}
     {onpointerup}
     onpointercancel={onpointerup}
+    oncontextmenu={(e) => e.preventDefault()}
   ></canvas>
 
   {#if !still}
