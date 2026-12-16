@@ -1,0 +1,132 @@
+{
+  "render": {
+    "width": 1600,
+    "height": 900,
+    "samples": 64,
+    "filterWidth": 0.75,
+    "ditherIntensity": 1.0,
+    "maxBounces": 6,
+    "diffuseBounces": 0,
+    "glossyBounces": 4,
+    "transmissionBounces": 6,
+    "transparentMaxBounces": 8,
+    "viewTransform": "Standard"
+  },
+  "sun": { "energy": 2.6, "angleDeg": 0.6 },
+  "skies": {
+    "bigSky": {
+      "zenith": [0.05, 0.07, 0.48],
+      "horizon": [0.12, 0.16, 0.62],
+      "haze": [0.93, 0.95, 1.0],
+      "cloud": [1.0, 1.0, 1.0],
+      "cloudShade": [0.1, 0.1, 0.52],
+      "cover": 0.62,
+      "cloudScale": 0.16,
+      "stretch": 2.2,
+      "hazeBand": 38.0,
+      "sunDir": [-0.55, 0.35, 0.75],
+      "sunCol": [1.0, 0.98, 0.92],
+      "sunSize": 0.9995,
+      "distanceHaze": { "dist": 900, "amount": 0.75 }
+    },
+    "aero": {
+      "zenith": [0.02, 0.22, 0.62],
+      "horizon": [0.25, 0.62, 0.92],
+      "haze": [0.88, 0.97, 1.0],
+      "cloud": [1.0, 1.0, 1.0],
+      "cloudShade": [0.25, 0.48, 0.85],
+      "cover": 0.5,
+      "cloudScale": 0.16,
+      "stretch": 2.2,
+      "hazeBand": 30.0,
+      "sunDir": [-0.35, -0.55, 0.75],
+      "sunCol": [1.0, 0.98, 0.93],
+      "sunSize": 0.9995,
+      "distanceHaze": { "dist": 700, "amount": 0.7 }
+    },
+    "whiteNight": {
+      "zenith": [0.012, 0.03, 0.2],
+      "horizon": [0.5, 0.3, 0.42],
+      "haze": [1.0, 0.6, 0.36],
+      "cloud": [0.82, 0.8, 0.92],
+      "cloudShade": [0.2, 0.16, 0.4],
+      "cover": 0.36,
+      "cloudScale": 0.16,
+      "stretch": 2.6,
+      "hazeBand": 14.0,
+      "sunDir": [-0.8, -0.42, 0.2],
+      "sunCol": [1.0, 0.86, 0.7],
+      "sunSize": 0.9995,
+      "distanceHaze": { "dist": 500, "amount": 0.75 }
+    }
+  },
+  "materials": {
+    "chrome": {
+      "diffuse": [0.9, 0.92, 1.0],
+      "diffuseAmt": 0.05,
+      "ambient": [0.55, 0.58, 0.75],
+      "ambientAmt": 0.04,
+      "spec": [1, 1, 1],
+      "specAmt": 0.1,
+      "specSize": 0.08,
+      "reflect": 0.92,
+      "reflectCol": [0.95, 0.96, 1.0]
+    },
+    "water": {
+      "diffuse": [0.05, 0.3, 0.55],
+      "diffuseAmt": 0.5,
+      "ambient": [0.55, 0.58, 0.75],
+      "ambientAmt": 0.15,
+      "spec": [1, 1, 1],
+      "specAmt": 0.0,
+      "specSize": 0.08,
+      "reflect": 0.8,
+      "reflectCol": [0.85, 0.95, 1.0],
+      "ripple": { "scale": [0.3, 1.6, 1.0], "strength": 0.06, "detail": 3 }
+    },
+    "redGranite": {
+      "diffuse": [1, 1, 1],
+      "diffuseAmt": 0.85,
+      "ambient": [0.55, 0.58, 0.75],
+      "ambientAmt": 0.3,
+      "spec": [1, 1, 1],
+      "specAmt": 0.12,
+      "specSize": 0.12,
+      "reflect": 0.08,
+      "reflectCol": [1, 1, 1],
+      "speckle": {
+        "scale": 7.0,
+        "detail": 6,
+        "roughness": 0.68,
+        "stops": [
+          [0.3, [0.06, 0.02, 0.03]],
+          [0.47, [0.5, 0.17, 0.14]],
+          [0.58, [0.86, 0.46, 0.36]],
+          [0.72, [0.2, 0.08, 0.09]]
+        ]
+      }
+    },
+    "greyGranite": {
+      "diffuse": [1, 1, 1],
+      "diffuseAmt": 0.85,
+      "ambient": [0.55, 0.58, 0.75],
+      "ambientAmt": 0.3,
+      "spec": [1, 1, 1],
+      "specAmt": 0.15,
+      "specSize": 0.1,
+      "reflect": 0.12,
+      "reflectCol": [1, 1, 1],
+      "speckle": {
+        "scale": 9.0,
+        "detail": 6,
+        "roughness": 0.68,
+        "stops": [
+          [0.3, [0.03, 0.05, 0.1]],
+          [0.47, [0.34, 0.44, 0.62]],
+          [0.58, [0.74, 0.82, 0.94]],
+          [0.72, [0.05, 0.07, 0.14]]
+        ]
+      }
+    }
+  }
+}
