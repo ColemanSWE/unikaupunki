@@ -14,12 +14,14 @@ import {
   type BufferGeometry,
   type Material,
   type Object3D,
+  type WebGLRenderer,
+  type WebGLRenderTarget,
 } from 'three'
 import { Octree } from 'three/addons/math/Octree.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { createBryceMaterial } from '../look/material'
 import { MATERIALS, SKIES, SUN, type MaterialPreset } from '../look/presets'
-import { createSkyDome, fromBlender, skyUniforms, waterUniforms, type Uniforms } from '../look/sky'
+import { bakeClouds, createSkyDome, fromBlender, skyUniforms, waterUniforms, type Uniforms } from '../look/sky'
 import type { Pose } from './player'
 import type { PortalSpec } from './portal'
 
@@ -42,9 +44,10 @@ export class Place {
   readonly start: Pose
   readonly sun: DirectionalLight
   readonly cube: CubeCamera
+  private readonly clouds: WebGLRenderTarget
   private readonly surroundings = new WebGLCubeRenderTarget(384, { type: HalfFloatType, generateMipmaps: false })
 
-  constructor(index: number, root: Object3D, skyName: string) {
+  constructor(renderer: WebGLRenderer, index: number, root: Object3D, skyName: string) {
     const byRole: Record<string, Object3D[]> = { static: [], mirror: [], disc: [], portal: [], start: [] }
     root.updateMatrixWorld(true)
     root.traverse((o) => byRole[o.userData.role as string]?.push(o))
@@ -61,9 +64,11 @@ export class Place {
     this.mirrorClip = this.mirrorLevel - (isWater ? 0.3 : 0.01)
 
     const sky = SKIES[skyName]
+    this.clouds = bakeClouds(renderer, sky)
     this.uniforms = {
       ...skyUniforms(sky),
       ...waterUniforms(MATERIALS.water, sky),
+      skyClouds: { value: this.clouds.texture },
       hasWater: { value: isWater ? 1 : 0 },
       hazeOn: { value: 1 },
       planarMap: { value: null },
@@ -139,6 +144,7 @@ export class Place {
 
   dispose(): void {
     this.surroundings.dispose()
+    this.clouds.dispose()
     this.sun.dispose()
     this.scene.traverse((o) => {
       const mesh = o as Mesh

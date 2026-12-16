@@ -39,8 +39,17 @@ You hear a place from 7 m off its doorway. At the threshold both are equally lou
 
 ## Speed
 
-On the development machine (RX 7700 XT, Chrome), with the frame limit off: 286 fps on the quay, 554 in the hall, 435
-in a phone-sized window. **Not tried on a real phone yet.** If one struggles, in this order: draw doorways one deep,
-halve the main reflection, bake the sky to a texture.
+Pixels are what costs, so measure at the screen's real density. On a MacBook Pro (M4, Chrome, full screen at
+3024x1724, 2026-12-16) the walk down the stairs into the hall averages 104 fps with sound on, and looking round 119,
+on a 120 Hz screen. Before the work below it was 18 and 21. `npm run drive` prints the speed with the frame limit off,
+but at 1600x900 on an ordinary screen: 288 fps on the quay there, 481 in the hall. **Not tried on a real phone yet.**
+If one struggles, in this order: lower the 2 in `resize` in `src/App.svelte`, then draw doorways one deep.
 
-Leave `resolveStencilBuffer: false` on the reflection targets. Without it the quay ran at 15 fps on Windows.
+What made the difference, and should stay:
+
+- The clouds are drawn once into a texture (`bakeClouds` in `src/look/sky.ts`). Every mirror reads the sky, so working
+  them out per pixel was nearly half of a frame.
+- The reflection targets aren't multisampled. Three resolves the whole target after every draw into it, and a doorway
+  takes several: 30 ms a frame on the Mac, for no visible difference.
+- The main reflection has at most one pixel per CSS pixel.
+- Granite skips layers of noise finer than a pixel, and ripples take one noise lookup instead of four.

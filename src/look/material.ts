@@ -1,4 +1,5 @@
 import { Color, MeshPhongMaterial, Vector3 } from 'three'
+import { NOISE_GLSL } from './noise.glsl'
 import type { MaterialPreset } from './presets'
 import { SKY_GLSL, type Uniforms } from './sky'
 
@@ -13,7 +14,9 @@ function speckleGlsl({ scale, detail, roughness, stops }: NonNullable<MaterialPr
   })
   return /* glsl */ `
     {
-      float n = blNoise(vObject * ${glslFloat(scale)}, ${detail}, ${glslFloat(roughness)}, 0.0);
+      // Between the pixel's long side and its short one, or a floor seen at a low angle would go blank.
+      float pixel = sqrt(length(dFdx(vObject)) * length(dFdy(vObject))) * ${glslFloat(scale)};
+      float n = blNoiseSeen(vObject * ${glslFloat(scale)}, ${detail}, ${glslFloat(roughness)}, pixel);
       vec3 c = ${glslVec3(stops[0][1])};
       ${ramp.join('\n      ')}
       diffuseColor.rgb *= c;
@@ -32,16 +35,14 @@ const checkerGlsl = ({ size, a, b }: NonNullable<MaterialPreset['checker']>) => 
 
 /** Water's horizontal streaks: the slope of the same noise the Bump node reads. */
 function rippleGlsl({ scale, strength, detail }: NonNullable<MaterialPreset['ripple']>): string {
-  const h = (offset: string) =>
-    `blNoise((vObject + vec3(0.0, 0.0, rippleTime) + ${offset}) * ${glslVec3(scale)}, ${detail}, 0.55, 0.0) * ${glslFloat(strength)}`
   return /* glsl */ `
     {
-      // Sampled about a pixel apart, so ripples too small to see average out instead of sparkling.
-      float ex = max(length(vec2(dFdx(vObject.x), dFdy(vObject.x))) * 0.5, 0.002);
-      float ey = max(length(vec2(dFdx(vObject.y), dFdy(vObject.y))) * 0.5, 0.002);
-      float sx = (${h('vec3(ex, 0.0, 0.0)')} - ${h('vec3(-ex, 0.0, 0.0)')}) / (2.0 * ex);
-      float sy = (${h('vec3(0.0, ey, 0.0)')} - ${h('vec3(0.0, -ey, 0.0)')}) / (2.0 * ey);
-      normal = normalize(mat3(viewMatrix) * vec3(-sx, 1.0, sy));
+      // Ripples too small to see average out instead of sparkling.
+      vec3 scale = ${glslVec3(scale)};
+      vec2 pixel = vec2(length(vec2(dFdx(vObject.x), dFdy(vObject.x))), length(vec2(dFdx(vObject.y), dFdy(vObject.y))));
+      vec2 slope = blNoiseSlope((vObject + vec3(0.0, 0.0, rippleTime)) * scale, ${detail}, 0.55, pixel * scale.xy);
+      slope *= scale.xy * ${glslFloat(strength)};
+      normal = normalize(mat3(viewMatrix) * vec3(-slope.x, 1.0, slope.y));
     }`
 }
 
@@ -93,6 +94,7 @@ export function createBryceMaterial(
         '#include <common>',
         /* glsl */ `
         #include <common>
+        ${NOISE_GLSL}
         ${SKY_GLSL}
         varying vec3 vObject;
         varying vec3 vWorld;
