@@ -25,6 +25,7 @@ export interface Pose {
   place: number
   feet: Vector3
   yaw: number
+  pitch?: number
 }
 
 /** Someone walking. They can't fall: a step off an edge is a step they don't take. */
@@ -46,12 +47,12 @@ export class Player {
     this.putAt(at)
   }
 
-  putAt({ place, feet, yaw }: Pose): void {
+  putAt({ place, feet, yaw, pitch = 0 }: Pose): void {
     this.place = place
     this.feet.copy(feet)
     this.eye.copy(feet).setY(feet.y + EYE_HEIGHT)
     this.yaw = yaw
-    this.pitch = 0
+    this.pitch = pitch
     this.velocity.set(0, 0, 0)
   }
 

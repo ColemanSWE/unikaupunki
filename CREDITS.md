@@ -16,11 +16,18 @@ Add a row when the asset goes in, not later. Keep the author's credit line exact
 
 | Asset | Made by |
 | --- | --- |
-| The two rooms: geometry, stone, chrome, water, sky and poster | `blender/rooms.py`, `blender/bryce_look.py`, `scripts/drive.mjs --poster` |
-| Placeholder chords, bells, pulse and room reverb | `src/audio/` (synthesised in the browser) |
+| Sörnäinen: geometry, lettering (Blender's built-in font, and Anton below), materials and poster | `blender/sornainen.py`, `blender/place.py`, `blender/bryce_look.py`, `scripts/drive.mjs --poster`. Three buildings start from the city's outlines below |
+| The interface: ticket, radio, loading wire, saucer | `src/ui/` (drawn in CSS and SVG, with the system's own fonts) |
+| The hall: geometry, stone, chrome, water and sky | `blender/rooms.py`, `blender/place.py`, `blender/bryce_look.py` |
+| Placeholder chords, bells, pulse, pane notes and room reverb | `src/audio/` (synthesised in the browser) |
 
 ## From elsewhere
 
 | Asset | Author | Source | Licence | What we changed |
 | --- | --- | --- | --- | --- |
-| None yet | | | | |
+| Building outlines | City of Helsinki | [Helsinki's open map service](https://kartta.hel.fi/ws/geoserver/avoindata), fetched by `scripts/fetch-city.mjs` | CC BY 4.0 | Simplified, turned to a local grid, and the yellow house, the balconies and the supermarket in `public/scenes/rooms/sornainen.glb` built on them |
+| Anton, the street names' typeface | The Anton Project Authors | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/anton) | SIL OFL 1.1 (`blender/fonts/OFL.txt`) | Extruded and bent into shapes. Only the shapes go to the browser |
+| 3D mesh 2017, aerial photo 2026 | City of Helsinki | [3D city model](https://hri.fi/data/en/dataset/helsingin-3d-kaupunkimalli), [open map service](https://kartta.hel.fi/ws/geoserver/avoindata) | CC BY 4.0 | Only measured: building heights, the track, the station and the tower |
+
+Photos were looked at for the facades, and nothing was copied from them. They're listed in
+[docs/codex-brief.md](docs/codex-brief.md).

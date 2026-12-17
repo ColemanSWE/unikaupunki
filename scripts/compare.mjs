@@ -1,5 +1,5 @@
 /**
- * Measures the browser's picture against the Cycles frames from blender/rooms.py.
+ * Measures the browser's picture against the Cycles frames from blender/sornainen.py and blender/rooms.py.
  *
  *   npm run build && npm run compare
  *
@@ -24,10 +24,10 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H } })
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`[browser] ${m.text()}`))
   page.on('pageerror', (e) => console.log(`[browser] ${e.message}`))
-  for (const place of ['shore', 'hall']) {
+  for (const place of ['sornainen', 'hall']) {
     for (const pct of [30, 100]) {
       const ref = `${OUT}/${place}_${pct}.png`
-      if (!existsSync(ref)) throw new Error(`${ref} is missing: run blender/rooms.py first`)
+      if (!existsSync(ref)) throw new Error(`${ref} is missing: run npm run sornainen and npm run rooms first`)
       await page.goto(`http://localhost:4179/?still&flat&place=${place}&disc=${pct / 100}`)
       await page.waitForSelector('html[data-ready]', { state: 'attached', timeout: 60_000 })
       await page.waitForTimeout(900) // the canvas fades in over the poster

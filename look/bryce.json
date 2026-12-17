@@ -59,6 +59,21 @@
       "sunSize": 0.9995,
       "distanceHaze": { "dist": 500, "amount": 0.75 }
     },
+    "kurvi": {
+      "zenith": [0.004, 0.024, 0.3],
+      "horizon": [0.2, 0.12, 0.56],
+      "haze": [1.0, 0.62, 0.42],
+      "cloud": [1.0, 0.82, 0.86],
+      "cloudShade": [0.24, 0.15, 0.56],
+      "cover": 0.34,
+      "cloudScale": 0.16,
+      "stretch": 2.6,
+      "hazeBand": 15.0,
+      "sunDir": [-0.9, 0.12, 0.44],
+      "sunCol": [1.0, 0.86, 0.68],
+      "sunSize": 0.9995,
+      "distanceHaze": { "dist": 500, "amount": 0.75 }
+    },
     "coldNight": {
       "zenith": [0.004, 0.01, 0.08],
       "horizon": [0.04, 0.12, 0.42],
@@ -98,17 +113,6 @@
       "reflect": 0.8,
       "reflectCol": [0.85, 0.95, 1.0],
       "ripple": { "scale": [0.3, 1.6, 1.0], "strength": 0.06, "detail": 3 }
-    },
-    "metroOrange": {
-      "diffuse": [1.0, 0.2, 0.015],
-      "diffuseAmt": 0.85,
-      "ambient": [0.55, 0.58, 0.75],
-      "ambientAmt": 0.45,
-      "spec": [1, 1, 1],
-      "specAmt": 0.2,
-      "specSize": 0.14,
-      "reflect": 0.08,
-      "reflectCol": [1, 1, 1]
     },
     "checkerFloor": {
       "diffuse": [1, 1, 1],
@@ -187,6 +191,45 @@
           [0.72, [0.05, 0.07, 0.14]]
         ]
       }
-    }
+    },
+    "pavingGlass": { "diffuse": [0.05, 0.2, 0.26], "diffuseAmt": 0.5, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.2, "spec": [1, 1, 1], "specAmt": 0.0, "specSize": 0.06, "reflect": 0.36, "reflectCol": [0.9, 0.97, 1], "opacity": 0.34 },
+    "squareStone": { "diffuse": [1, 1, 1], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.34, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.1, "reflect": 0.3, "reflectCol": [1, 1, 1], "checker": {"size": 2.4, "a": [0.5, 0.075, 0.06], "b": [0.95, 0.8, 0.66]} },
+    "corten": { "diffuse": [0.9, 0.5, 0.4], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.08, "specSize": 0.15, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "steel": { "diffuse": [0.42, 0.45, 0.5], "diffuseAmt": 0.6, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.32, "spec": [1, 1, 1], "specAmt": 0.25, "specSize": 0.14, "reflect": 0.3, "reflectCol": [1, 1, 1] },
+    "darkMetal": { "diffuse": [0.03, 0.035, 0.045], "diffuseAmt": 0.8, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.4, "spec": [1, 1, 1], "specAmt": 0.2, "specSize": 0.12, "reflect": 0.12, "reflectCol": [1, 1, 1] },
+    "darkGranite": { "diffuse": [1, 1, 1], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.32, "spec": [1, 1, 1], "specAmt": 0.1, "specSize": 0.14, "reflect": 0.05, "reflectCol": [1, 1, 1], "speckle": {"scale": 8.0, "detail": 5, "roughness": 0.68, "stops": [[0.3, [0.015, 0.015, 0.025]], [0.5, [0.075, 0.075, 0.095]], [0.68, [0.2, 0.19, 0.21]]]} },
+    "ochrePlaster": { "diffuse": [1, 0.56, 0.05], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.06, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "whitePlaster": { "diffuse": [0.95, 0.9, 0.8], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.06, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "creamPlaster": { "diffuse": [0.9, 0.5, 0.42], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.06, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "redRoof": { "diffuse": [0.75, 0.06, 0.04], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.08, "specSize": 0.18, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "greyRoof": { "diffuse": [0.13, 0.14, 0.17], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.32, "spec": [1, 1, 1], "specAmt": 0.1, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "windowGlass": { "diffuse": [0.02, 0.03, 0.05], "diffuseAmt": 0.5, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.5, "spec": [1, 1, 1], "specAmt": 0.1, "specSize": 0.06, "reflect": 0.5, "reflectCol": [0.92, 0.95, 1] },
+    "lampLight": { "diffuse": [1, 0.6, 0.24], "diffuseAmt": 0.2, "ambient": [1, 0.95, 0.9], "ambientAmt": 0.95, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "coldLight": { "diffuse": [0.8, 0.95, 1], "diffuseAmt": 0.2, "ambient": [1, 1, 1], "ambientAmt": 1.1, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "signRed": { "diffuse": [0.85, 0.035, 0.02], "diffuseAmt": 0.7, "ambient": [1, 0.85, 0.85], "ambientAmt": 0.75, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "signWhite": { "diffuse": [0.95, 0.95, 0.95], "diffuseAmt": 0.5, "ambient": [1, 1, 1], "ambientAmt": 0.75, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "metroYellow": { "diffuse": [0.95, 0.5, 0.01], "diffuseAmt": 0.75, "ambient": [0.9, 0.85, 0.8], "ambientAmt": 0.5, "spec": [1, 1, 1], "specAmt": 0.15, "specSize": 0.12, "reflect": 0.06, "reflectCol": [1, 1, 1] },
+    "trainOrange": { "diffuse": [1, 0.17, 0.01], "diffuseAmt": 0.75, "ambient": [1, 0.8, 0.75], "ambientAmt": 0.75, "spec": [1, 1, 1], "specAmt": 0.25, "specSize": 0.1, "reflect": 0.12, "reflectCol": [1, 1, 1] },
+    "windowFrame": { "diffuse": [0.8, 0.78, 0.72], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.75], "ambientAmt": 0.5, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "chromeWall": { "diffuse": [0.62, 0.7, 0.95], "diffuseAmt": 0.55, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.35, "spec": [1, 1, 1], "specAmt": 0.12, "specSize": 0.08, "reflect": 0.55, "reflectCol": [1, 1, 1] },
+    "candyPink": { "diffuse": [1, 0.16, 0.42], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.5, "specSize": 0.1, "reflect": 0.12, "reflectCol": [1, 1, 1] },
+    "mint": { "diffuse": [0.05, 0.72, 0.42], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.4, "specSize": 0.1, "reflect": 0.1, "reflectCol": [1, 1, 1] },
+    "porcelain": { "diffuse": [0.95, 0.95, 1], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.4, "spec": [1, 1, 1], "specAmt": 0.4, "specSize": 0.1, "reflect": 0.08, "reflectCol": [1, 1, 1] },
+    "cobalt": { "diffuse": [0.03, 0.1, 0.75], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.4, "specSize": 0.1, "reflect": 0.08, "reflectCol": [1, 1, 1] },
+    "coffee": { "diffuse": [0.12, 0.04, 0.02], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0.3, "specSize": 0.1, "reflect": 0.2, "reflectCol": [1, 1, 1] },
+    "innerLight": { "diffuse": [1, 0.13, 0.3], "diffuseAmt": 0.2, "ambient": [1, 0.9, 1], "ambientAmt": 0.95, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "greenLight": { "diffuse": [0.72, 0.95, 0.7], "diffuseAmt": 0.2, "ambient": [1, 1, 1], "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1], "ambientAmt": 0.8 },
+    "bottleGreen": { "diffuse": [0.02, 0.42, 0.26], "diffuseAmt": 0.6, "ambient": [1, 1, 1], "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1], "ambientAmt": 0.5 },
+    "tarmac": { "diffuse": [1, 1, 1], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.45, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.1, "reflect": 0.34, "reflectCol": [1, 1, 1], "checker": {"size": 4.8, "a": [0.045, 0.028, 0.13], "b": [0.085, 0.055, 0.22]} },
+    "mintPlaster": { "diffuse": [0.3, 0.8, 0.56], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.5, "spec": [1, 1, 1], "specAmt": 0.06, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "poolTile": { "diffuse": [0.6, 0.95, 1], "diffuseAmt": 0.6, "ambient": [1, 1, 1], "ambientAmt": 0.6, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "poolWater": { "diffuse": [0.01, 0.55, 0.68], "diffuseAmt": 0.5, "ambient": [1, 1, 1], "ambientAmt": 0.6, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.06, "reflect": 0.3, "reflectCol": [0.9, 0.97, 1], "opacity": 0.5 },
+    "wordRainbow": { "diffuse": [1, 1, 1], "diffuseAmt": 0.55, "ambient": [1, 1, 1], "ambientAmt": 0.7, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1], "ramp": {"from": 0.2, "to": 1.3, "stops": [[0, [0.22, 0.01, 0.62]], [0.2, [0.02, 0.12, 0.9]], [0.4, [0, 0.6, 0.25]], [0.6, [1, 0.85, 0.02]], [0.8, [1, 0.3, 0.01]], [1, [0.85, 0.01, 0.08]]]} },
+    "wordSunset": { "diffuse": [1, 1, 1], "diffuseAmt": 0.55, "ambient": [1, 1, 1], "ambientAmt": 0.7, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1], "ramp": {"from": 0.35, "to": 1.6, "stops": [[0, [0.6, 0.01, 0.02]], [0.45, [1, 0.26, 0.01]], [1, [1, 0.88, 0.08]]]} },
+    "wordSky": { "diffuse": [1, 1, 1], "diffuseAmt": 0.55, "ambient": [1, 1, 1], "ambientAmt": 0.7, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1], "ramp": {"from": 0.25, "to": 1.65, "stops": [[0, [0.01, 0.05, 0.6]], [0.5, [0.04, 0.5, 1]], [0.9, [0.85, 0.97, 1]]]} },
+    "wordShade": { "diffuse": [0.16, 0.02, 0.4], "diffuseAmt": 0.7, "ambient": [1, 1, 1], "ambientAmt": 0.35, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "clothBlue": { "diffuse": [0.02, 0.07, 0.72], "diffuseAmt": 0.8, "ambient": [1, 1, 1], "ambientAmt": 0.6, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "clothPink": { "diffuse": [1, 0.13, 0.4], "diffuseAmt": 0.8, "ambient": [1, 1, 1], "ambientAmt": 0.55, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] },
+    "railWhite": { "diffuse": [1, 0.97, 0.95], "diffuseAmt": 0.85, "ambient": [0.55, 0.58, 0.8], "ambientAmt": 0.6, "spec": [1, 1, 1], "specAmt": 0, "specSize": 0.2, "reflect": 0, "reflectCol": [1, 1, 1] }
   }
 }

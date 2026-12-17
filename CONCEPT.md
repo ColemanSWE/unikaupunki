@@ -1,14 +1,14 @@
-# Helsinki After Midnight
+# Unikaupunki
 
 *An interactive ambient album set in a Helsinki that never existed.*
 
-**Status** — Walkable prototype. The title is provisional. Two placeholder rooms test the idea of walking between places that can't be joined. **Sörnäinen is the first real location.** Its studies, and two possible neighbours, are in [docs/scene-studies.md](docs/scene-studies.md).
+**Status** — A first **Sörnäinen** can be walked: the square, emptied of its city and afloat on an endless sea, with a house that comes apart as you play, a metro that flies and rings the glass you leave open, a sleeping supermarket and a street that sways. Two ways out lead to a placeholder hall. The rules for making a place strange, and the open questions, are in [docs/dream-brief.md](docs/dream-brief.md). Codex's studies are in [docs/scene-studies.md](docs/scene-studies.md), and its answers to an earlier, more realistic round in [docs/codex-brief.md](docs/codex-brief.md).
 
-*Changed on 16 December 2026: this was a set of still frames seen through a fixed camera. It's now one place you walk through, held together by impossible connections.*
+*Changed on 16 December 2026: this was a set of still frames seen through a fixed camera. It's now one place you walk through, held together by impossible connections. The working title *Helsinki After Midnight* is gone; the project is called Unikaupunki. The first Sörnäinen, built true to the city's survey, was too true to life, and places are now surreal versions of themselves.*
 
 ## What we're making
 
-Open a link and find yourself standing in an impossibly precise Helsinki. Something familiar gives the place away, perhaps the shape of a station clock or the orange of a metro sign. You go down the stairs to the platform and come out on a rooftop. The music has changed, but the beat hasn't.
+Open a link and find yourself standing in a Helsinki someone dreamed. Something familiar gives the place away, perhaps the shape of a station clock or the orange of a metro sign. You go down the stairs to the platform and come out on a rooftop. The music has changed, but the beat hasn't.
 
 Each place is a playable piece of music. The artist supplies a composition that already works on its own. The visitor changes the performance by moving things, and moves between pieces by walking. Someone who only stands and looks should still enjoy watching and listening.
 
@@ -20,6 +20,7 @@ Imagine an experimental Helsinki tourism CD-ROM made in 1998 by an electronic mu
 
 ### Build a place from memory
 
+- **Not true to life.** Take the city away and keep the five to ten things someone would remember. Put them in an empty, endless place, and let each do one impossible thing that fits in a sentence.
 - Start with a detail someone who knows Helsinki could recognise in silhouette. Gather reference photos of the architecture, materials and street furniture.
 - Borrow a second detail from somewhere else in the city. Give the two a spatial relationship that couldn't exist. A familiar staircase might continue below the Baltic, with a different station waiting at the bottom.
 - Give each place one impossible rule. Let the visitor discover it by walking, or through reflection or sound.
@@ -35,6 +36,8 @@ Imagine an experimental Helsinki tourism CD-ROM made in 1998 by an electronic mu
 - Never strand anyone. Every place has a way on, and Reset always goes back to the start.
 
 ### Aim for a Bryce 3D render
+
+The wider family is *Silicon Dreams*, [the surrealism of early 3D animation](https://cari.institute/aesthetics/silicon-dreams): sparse, floating, polished, and a little uncanny.
 
 Use Blender to recreate the peculiar clarity of early raytraced landscapes. Try a perfectly level horizon, procedural granite, polished chrome, coloured glass, unusually smooth gradients and shadows that stretch much too far. Keep the forms simple enough that a reflection can be the most intricate part of the picture.
 
@@ -55,7 +58,7 @@ Start with a short, looping arrangement. Give it a stable pulse or tonal centre 
 5. **Cross.** The other place is heard before it's reached. At the threshold both are equally loud, and the beat carries through.
 6. **Leave it running.** The arrangement keeps playing in its new state. The visitor can mute it or return to the start with one action.
 
-Keep controls at the edges of the frame: sound, reset and a short hint. Walk with the keyboard or a left thumb, look by dragging. Give playable objects accessible names and keyboard controls. Make the first interaction discoverable without hover.
+Keep controls in the top corners: a paper ticket with the place's name, what you've opened and a short hint, and a pocket radio with sound, volume and reset. On a PC it's an ordinary first-person game: the mouse looks, W A S D walks, and a prompt up close says what E will do. On a phone the left thumb walks and the right one looks. Give playable objects accessible names and keyboard controls. Make the first interaction discoverable without hover.
 
 ## A small prototype to test the idea
 
@@ -63,11 +66,11 @@ Before modelling a landmark, try these three behaviours with primitive geometry 
 
 | Gesture | Visible response | Musical response |
 | --- | --- | --- |
-| Drag a disc up and down | A band of light travels across the scene | A low-pass filter opens on a sustained chord, bringing out the upper harmonics |
+| Grab a disc, and look up or down | A band of light travels across the scene | A low-pass filter opens on a sustained chord, bringing out the upper harmonics |
 | Tap one of three lamps | The lamp glows immediately, then pulses on its beat | A bell pattern joins or leaves on the next beat |
 | Turn a ring | A reflection rotates around its rim | The melody moves through a small set of chord voicings |
 
-The disc is built, in both test rooms. Judge it by ear: if opening the filter feels satisfying with a plain disc and a single chord, the interaction is worth spending art time on. If the connection is hard to hear, simplify the mix before adding more controls.
+The disc is built, on the square and in the hall. The lamps became the square's four glass panes. Judge it by ear: if opening the filter feels satisfying with a plain disc and a single chord, the interaction is worth spending art time on. If the connection is hard to hear, simplify the mix before adding more controls.
 
 For continuous gestures, smooth audio changes to prevent clicks. For changes that wait for a beat, acknowledge the input visually right away and show the moment the sound enters. Keep effects and levels within a comfortable range even when every layer plays.
 
@@ -87,7 +90,7 @@ For each new place, spend an hour on a rough version you can walk around, before
 
 ### Start from the real city
 
-Helsinki publishes its [3D city model](https://hri.fi/data/en/dataset/helsingin-3d-kaupunkimalli) and detailed street data under CC BY 4.0. Use them as a survey to trace: building outlines and heights, paving, steps, kerbs, trees and lamps. The photographed 3D mesh is good from the air and melts at eye level, so it guides the modelling and never ships. It dates from 2017; check it against current photos.
+Helsinki publishes its [3D city model](https://hri.fi/data/en/dataset/helsingin-3d-kaupunkimalli) and detailed street data under CC BY 4.0. Take from them only what makes the remembered things recognisable: an outline, a proportion, the line of a track. Then leave the rest behind. The photographed 3D mesh is good from the air and melts at eye level, so it guides the modelling and never ships. It dates from 2017; check it against current photos.
 
 ### Pipeline
 
@@ -104,8 +107,8 @@ Helsinki publishes its [3D city model](https://hri.fi/data/en/dataset/helsingin-
 | Step | Work | Done when |
 | --- | --- | --- |
 | 1 | Two plain rooms, an impossible staircase, walking, music that follows you | Built. It still has to feel good to someone who hasn't seen it |
-| 2 | Glass and image textures, checked against Cycles | A glass floor holds up next to the reference |
-| 3 | Sörnäinen, rough: real outlines, real heights, walkable | Someone who knows the square recognises it |
+| 2 | Glass and image textures, checked against Cycles | Glass is built, without refraction. Image textures wait for the first asset that needs one |
+| 3 | Sörnäinen, dreamed: a few real things, set loose, walkable | Built. Someone who knows the square still has to recognise it, and be surprised |
 | 4 | Its music and its playable glass panes, then its landmarks | A visitor can discover and play it without a walkthrough |
 | 5 | The stairs lead somewhere wrong: a first version of the next place | The connection survives turning round |
 | 6 | Real phones, keyboard access, the mix, a poster and a short capture | The list below is ticked |

@@ -11,6 +11,8 @@
     "test": "vitest run",
     "compare": "node scripts/compare.mjs",
     "drive": "node scripts/drive.mjs",
+    "city": "node scripts/fetch-city.mjs",
+    "sornainen": "blender -b --python-exit-code 1 --python blender/sornainen.py --",
     "rooms": "blender -b --python-exit-code 1 --python blender/rooms.py --"
   },
   "dependencies": {

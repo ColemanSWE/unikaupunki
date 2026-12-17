@@ -3,9 +3,11 @@
  *
  *   npm run build && npm run drive
  *
- * In the installed Chrome: sound, the disc by mouse and by keyboard, the whole walk down the stairs, through the
- * hall and back up by the arch, the picture just before and just after every threshold, and a phone-sized touch
- * window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
+ * In the installed Chrome: loading, and a file that doesn't arrive; sound and its volume; looking round with
+ * the mouse captured; grabbing the disc at its prompt, and moving it by looking, by the arrow keys and by its slider; the glass
+ * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the whole walk across the square, down the stairs, through the hall and back by the passage; the picture
+ * just before and just after every threshold; people wandering everywhere at random, who mustn't fall or get stuck;
+ * and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
  */
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -62,9 +64,13 @@ async function open(options, query = '?drive') {
   page.on('pageerror', (e) => problems.push(e.message))
   await page.addInitScript(tapAudio)
   await page.goto(URL + query)
+  await ready(page)
+  return page
+}
+
+async function ready(page) {
   await page.waitForSelector('html[data-ready]', { state: 'attached', timeout: 60_000 })
   await page.waitForTimeout(800)
-  return page
 }
 
 const height = (page) => page.getByLabel('Disc height').inputValue().then(Number)
@@ -83,15 +89,62 @@ const speed = (page) =>
       }),
   )
 
-/** Holds a key until the walker is somewhere. */
-async function walk(page, key, until, arg) {
-  await page.keyboard.down(key)
+/** Walks to somewhere by holding W and turning towards it. x and y as in Blender. Going through a doorway also ends it. */
+async function go(page, x, y) {
+  const { place } = await where(page)
+  await page.keyboard.down('w')
   try {
-    await page.waitForFunction(until, arg, { timeout: 15_000 })
+    await page.waitForFunction(
+      ([x, z, place]) => {
+        const [dx, dz] = [x - player.feet.x, z - player.feet.z]
+        if (player.place !== place || Math.hypot(dx, dz) < 0.5) return true
+        player.yaw = Math.atan2(-dx, -dz)
+      },
+      [x, -y, place],
+      { timeout: 20_000 },
+    )
+  } catch {
+    throw new Error(`couldn't walk to ${x}, ${y}: stopped at ${JSON.stringify(await where(page))}`)
   } finally {
-    await page.keyboard.up(key)
+    await page.keyboard.up('w')
   }
   await page.waitForTimeout(350) // come to a stop
+}
+
+/** Gives the page the mouse, the way a visitor does. */
+const mouse = { x: 0, y: 0 }
+async function capture(page) {
+  Object.assign(mouse, { x: 800, y: 600 })
+  await page.mouse.click(mouse.x, mouse.y)
+  await page.waitForFunction(() => document.pointerLockElement)
+}
+
+/** Esc only reaches the page from a real keyboard, so this asks for the same thing. */
+const free = async (page) => {
+  await page.evaluate(() => document.exitPointerLock())
+  await page.waitForFunction(() => !document.pointerLockElement)
+}
+
+/** Turns to face a point by moving the captured mouse. x, y and z as in Blender. */
+async function face(page, x, y, z) {
+  const MOUSE_TURN = 0.0022 // the same as in src/scene/controls.ts
+  const [right, down] = await page.evaluate(
+    ([x, y, z]) => {
+      const [dx, dy, dz] = [x - player.eye.x, z - player.eye.y, -y - player.eye.z]
+      const yaw = Math.atan2(-dx, -dz) - player.yaw
+      return [-Math.atan2(Math.sin(yaw), Math.cos(yaw)), player.pitch - Math.atan2(dy, Math.hypot(dx, dz))]
+    },
+    [x, y, z],
+  )
+  await move(page, right / MOUSE_TURN, down / MOUSE_TURN)
+}
+
+/** Moves the captured mouse. It may leave the window, as a real one on a big desk would. */
+async function move(page, right, down) {
+  mouse.x += right
+  mouse.y += down
+  await page.mouse.move(mouse.x, mouse.y, { steps: 5 })
+  await page.waitForTimeout(150)
 }
 
 try {
@@ -101,8 +154,39 @@ try {
     await page.context().close()
   }
 
+  // Loading, slowed down enough to see, and then a file that doesn't arrive.
+  const slow = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage()
+  let held = 400
+  await slow.route('**/*.glb', async (route) => {
+    await new Promise((done) => setTimeout(done, (held += 500)))
+    await route.continue()
+  })
+  await slow.goto(URL)
+  const bar = slow.getByRole('progressbar', { name: 'Loading the city' })
+  await bar.waitFor()
+  await slow.screenshot({ path: `${OUT}/drive_loading.png` })
+  const seen = []
+  while (await bar.isVisible()) {
+    const now = await bar.getAttribute('aria-valuenow', { timeout: 200 }).catch(() => null)
+    if (now !== null && Number(now) !== seen.at(-1)) seen.push(Number(now))
+    await slow.waitForTimeout(10)
+  }
+  assert.ok(seen.length >= 3, `the bar moves (${seen})`)
+  assert.deepEqual(seen, [...seen].sort((a, b) => a - b), 'and only forwards')
+  await slow.waitForSelector('html[data-ready]', { state: 'attached', timeout: 60_000 })
+  await slow.unroute('**/*.glb')
+  await slow.route('**/hall.glb', (route) => route.abort())
+  await slow.reload()
+  await slow.getByRole('button', { name: 'Try again' }).waitFor()
+  assert.equal(await bar.count(), 0, 'the bar goes when loading fails')
+  await slow.unroute('**/hall.glb')
+  await slow.getByRole('button', { name: 'Try again' }).click()
+  await ready(slow)
+  await slow.context().close()
+
   const page = await open({ viewport: { width: 1600, height: 900 } })
   const start = await height(page)
+  const arrival = await where(page)
   assert.equal(await page.evaluate(() => window.__contexts.length), 0, 'no audio before a gesture')
 
   // The disc and the sound.
@@ -110,53 +194,155 @@ try {
   await page.waitForTimeout(1800)
   const closed = await listen(page)
   assert.ok(closed.peak > 0.02, 'sound plays')
-  await page.mouse.move(800, 432)
-  await page.mouse.down()
-  await page.mouse.move(800, 340, { steps: 12 })
-  await page.waitForTimeout(700)
-  const opened = await listen(page)
-  await page.mouse.up()
-  assert.ok((await height(page)) > start + 0.4, 'a drag lifts the disc')
-  assert.equal((await where(page)).yaw, 0, "and doesn't turn you")
-  assert.ok(opened.highDb > closed.highDb + 10, 'lifting it opens the filter')
-  assert.ok(opened.peak < 1, 'no clipping')
 
   // Looking round.
-  await page.mouse.move(300, 700)
+  const prompt = (text) => page.locator('p', { has: page.locator('kbd') }).filter({ hasText: text })
+  await page.getByText('Click to look round').waitFor()
+  await capture(page)
+  assert.deepEqual(await where(page), arrival, "taking the mouse doesn't turn you")
+  await move(page, 200, 0)
+  assert.ok((await where(page)).yaw < arrival.yaw - 0.3, 'moving the mouse looks round, with no button down')
+  await page.keyboard.press('e')
+  assert.equal(await height(page), start, 'E does nothing when nothing is in reach')
+
+  // The disc: walk up, face it, take it with E, and it follows your gaze until E again.
+  await go(page, -14.2, 16.5)
+  await face(page, -11.4, 15.3, 1.9)
+  await prompt('Grab the disc').waitFor()
+  await page.screenshot({ path: `${OUT}/drive_prompt.png` })
+  await page.keyboard.press('e')
+  await prompt('Let go').waitFor()
+  assert.ok(Math.abs((await height(page)) - start) < 0.01, "taking hold of the disc doesn't move it")
+  await move(page, 0, -150)
+  await page.waitForTimeout(700)
+  const opened = await listen(page)
+  const raised = await height(page)
+  await page.screenshot({ path: `${OUT}/drive_held.png` })
+  assert.ok(raised > start + 0.25, `looking up lifts it (${start} to ${raised})`)
+  assert.ok(opened.highDb > closed.highDb + 5, 'lifting it opens the filter')
+  assert.ok(opened.peak < 1, 'no clipping')
+  await page.keyboard.press('ArrowDown')
+  assert.ok((await height(page)) < raised - 0.03, 'the arrow keys move it too')
   await page.mouse.down()
-  await page.mouse.move(400, 700, { steps: 5 })
   await page.mouse.up()
-  await page.waitForTimeout(100)
-  assert.ok((await where(page)).yaw > 0.3, 'a drag on the view looks round')
+  await prompt('Let go').waitFor({ state: 'detached' })
+  const left = await height(page)
+  await move(page, 0, 60)
+  assert.equal(await height(page), left, 'a click lets go, and it stays where you left it')
+  await face(page, -11.4, 15.3, 1.1 + 2.6 * left)
+  await page.mouse.down()
+  await page.mouse.up()
+  await prompt('Let go').waitFor()
+  await go(page, -22, 20)
+  await prompt('Let go').waitFor({ state: 'detached' })
+  await free(page)
   await page.getByRole('button', { name: 'Reset' }).click()
   assert.equal(await height(page), start, 'Reset restores the disc')
-  assert.deepEqual(await where(page), { place: 0, x: 0, y: (await where(page)).y, z: 11, yaw: 0 }, 'and takes you back to the start')
-  const shoreFps = await speed(page)
+  assert.deepEqual(await where(page), arrival, 'and takes you back to the start')
+  const squareFps = await speed(page)
+
+  // The panes. Shut at first; the train opens one; then they're the visitor's.
+  const panes = () => page.locator('.pane').evaluateAll((all) => all.map((b) => b.getAttribute('aria-pressed') === 'true'))
+  const quiet = [false, false, false, false]
+  await page.getByRole('button', { name: 'Pull down the ticket' }).click()
+  assert.deepEqual(await panes(), quiet, 'Reset shuts every pane')
+  await page.waitForFunction(() => document.querySelector('[aria-label="Pane 2, A"]').ariaPressed === 'true', undefined, { timeout: 40_000 })
+  assert.deepEqual(await panes(), [false, true, false, false], 'a train lifts the second pane by itself')
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `${OUT}/drive_panes.png` })
+  await page.keyboard.press('3')
+  await page.getByRole('button', { name: 'Pane 2, A' }).click()
+  assert.deepEqual(await panes(), [false, false, true, false], 'keys and the ticket open and shut them')
+  await go(page, -5.7, 3.2)
+  await capture(page)
+  await face(page, -3.5, 5.55, 0)
+  await prompt('Open the glass').waitFor()
+  await page.screenshot({ path: `${OUT}/drive_prompt_glass.png` })
+  const before = await listen(page)
+  await page.keyboard.press('e')
+  await page.waitForTimeout(60)
+  const tapped = await listen(page)
+  assert.deepEqual(await panes(), [false, false, true, true], 'and so does E, facing the glass')
+  assert.ok(tapped.highDb > before.highDb + 3, `opening one sounds (${before.highDb.toFixed(0)} to ${tapped.highDb.toFixed(0)} dB)`)
+  await prompt('Close the glass').waitFor()
+  await page.keyboard.press('m')
+  await page.getByRole('button', { name: 'Unmute' }).waitFor()
+  await page.keyboard.press('m')
+  await page.getByRole('button', { name: 'Mute', exact: true }).waitFor()
+  await free(page)
+  await page.getByRole('button', { name: 'Show hints' }).click()
+  await page.getByText('W A S D to walk').waitFor()
+  await page.getByRole('button', { name: 'Fold the ticket' }).click()
+  assert.equal(await page.locator('.pane').count(), 0, 'the ticket folds away')
+  await page.getByRole('button', { name: 'Reset' }).click()
 
   // Changing direction with both keys down for a moment, as people do.
   await page.keyboard.down('a')
   await page.waitForTimeout(150)
   await page.keyboard.down('d')
   await page.waitForTimeout(500)
-  assert.ok(await page.evaluate(() => player.velocity.x > 4), 'the newest key wins')
+  assert.ok(await page.evaluate(() => player.velocity.x * Math.cos(player.yaw) - player.velocity.z * Math.sin(player.yaw) > 4), 'the newest key wins')
   await page.keyboard.up('a')
   await page.keyboard.up('d')
   await page.getByRole('button', { name: 'Reset' }).click()
 
-  // Down the stairs, out into the hall, across it, and back by the arch.
-  const quay = (await where(page)).y
-  await walk(page, 'd', () => player.feet.x > 5.5)
-  await walk(page, 'w', () => player.feet.y < -1)
+  // The volume.
+  const volume = page.getByLabel('Volume')
+  /** The loudest of a few bars, since the music comes and goes. */
+  const loudest = async () => {
+    let peak = 0
+    for (let i = 0; i < 30; i++) {
+      peak = Math.max(peak, (await listen(page)).peak)
+      await page.waitForTimeout(130)
+    }
+    return peak
+  }
+  const loud = await loudest()
+  await volume.focus()
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft')
+  assert.equal(await volume.inputValue(), '0.5')
+  await page.waitForTimeout(600)
+  const quieter = (await loudest()) / loud
+  assert.ok(quieter > 0.1 && quieter < 0.5, `halfway is a lot quieter (${quieter.toFixed(2)} of full)`)
+  assert.deepEqual(await where(page), arrival, "the arrow keys don't walk while the volume has focus")
+  await page.getByRole('button', { name: 'Reset' }).click()
+  assert.equal(await volume.inputValue(), '0.5', "Reset leaves the visitor's volume alone")
+
+  // Down Vaasankatu to its end, between the swaying fronts, and back.
+  await go(page, -17, 42)
+  await page.screenshot({ path: `${OUT}/drive_vaasankatu.png` })
+  await go(page, -78, 56)
+  await page.getByRole('button', { name: 'Reset' }).click()
+
+  // Along Helsinginkatu both ways: to its far end, and through the Curve and under the bowed house on Hämeentie.
+  for (const [x, y] of [[-24, 4], [-26, -22], [-110, -26]]) await go(page, x, y)
+  await page.screenshot({ path: `${OUT}/drive_helsinginkatu.png` })
+  await page.getByRole('button', { name: 'Reset' }).click()
+  for (const [x, y] of [[-24, 4], [-26, -22], [10, -24], [34, -30], [47, -54], [43.5, -84]]) await go(page, x, y)
+  await page.screenshot({ path: `${OUT}/drive_hameentie.png` })
+  for (const [x, y] of [[37, -124], [34.5, -142]]) await go(page, x, y)
+  await page.getByRole('button', { name: 'Reset' }).click()
+
+  // Past the disc and over the glass, round to the station, down the stairs, across the hall, and back by the passage.
+  await go(page, -6, 3)
+  await page.screenshot({ path: `${OUT}/drive_glass.png` })
+  await go(page, -12, -3)
+  await go(page, -12, -8.4)
+  await page.screenshot({ path: `${OUT}/drive_station.png` })
+  await go(page, 0, -8.4)
+  assert.ok((await where(page)).y < -2, 'the stairs go down')
   await page.screenshot({ path: `${OUT}/drive_stairs.png` })
-  await walk(page, 'w', () => player.place === 1 && player.feet.z < 5)
-  assert.ok(Math.abs((await where(page)).y) < 0.01, 'the stairs come out on the hall floor')
+  await go(page, 6, -8.4)
+  assert.equal((await where(page)).place, 1, 'the stairs lead to the hall')
+  assert.ok(Math.abs((await where(page)).y) < 0.01, 'and come out on its floor')
   assert.match(await page.locator('[aria-live]').textContent(), /hall/, 'the new place is announced')
   await page.screenshot({ path: `${OUT}/drive_hall.png` })
   const hallFps = await speed(page)
-  await walk(page, 'd', () => player.feet.x > 6.3)
-  await walk(page, 'w', () => player.place === 0)
+  await go(page, 6.5, 3)
+  await go(page, 6.5, 9)
   const back = await where(page)
-  assert.ok(Math.abs(back.y - quay) < 0.01, 'the level arch comes out at the top of the stairs')
+  assert.equal(back.place, 0, 'the arch leads back to the square')
+  assert.ok(back.y > -1, 'up at street level')
   await page.screenshot({ path: `${OUT}/drive_back.png` })
   assert.equal(await page.evaluate(() => window.__contexts.length), 1, 'one audio context, never doubled')
 
@@ -164,25 +350,35 @@ try {
   await page.getByRole('button', { name: 'Mute' }).click()
   await page.waitForTimeout(800)
   assert.ok((await listen(page)).peak < 0.001, 'Mute is silent')
+  await volume.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.getByRole('button', { name: 'Mute' }).waitFor()
+  assert.ok((await loudest()) > 0.005, 'reaching for the volume brings the sound back')
   await page.getByRole('button', { name: 'Reset' }).click()
   await page.getByRole('button', { name: 'Reset' }).focus()
   await page.keyboard.press('Tab')
   for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowUp')
   await page.waitForTimeout(400)
   assert.ok((await height(page)) > start + 0.15, 'arrow keys move the disc when it has focus')
-  assert.equal((await where(page)).z, 11, 'and not you')
+  assert.deepEqual(await where(page), arrival, 'and not you')
   await page.screenshot({ path: `${OUT}/drive_keyboard.png` })
+  await page.reload()
+  await ready(page)
+  await page.getByRole('button', { name: 'Enable sound' }).click()
+  assert.equal(await volume.inputValue(), '0.55', 'the volume is remembered')
 
   await page.context().close()
 
   // The step through: from just in front of each threshold to just past it, the picture shouldn't change.
   const steady = await open({ viewport: { width: 1600, height: 900 } }, '?still&drive')
-  const doors = [
-    ['stairs, going down', 0, 5.75, -2.6, -3.4, 0],
-    ['stairs, going up', 1, -6.5, 0, 7, Math.PI],
-    ['arch, from the hall', 1, 6.5, 0, -7.5, 0],
-    ['arch, from the quay', 0, -9, 0.8, -1, Math.PI / 2],
-  ]
+  const doors = await steady.evaluate(() =>
+    player.portals.map((p) => {
+      const e = p.matrix.elements
+      // A doorway's local +Z comes out towards whoever walks in, so they face the other way.
+      return [`${p.pair}, from place ${p.place}`, p.place, e[12], e[13], e[14], Math.atan2(e[8], e[10])]
+    }),
+  )
+  assert.equal(doors.length, 4)
   let worst = 0
   for (const [name, place, x, y, z, yaw] of doors) {
     // Looking 30 degrees off straight, from off the middle, so a mistake in the turn would show.
@@ -213,10 +409,58 @@ try {
   }
   assert.ok(worst < 6, 'stepping through a doorway shows no cut')
 
+  // People wandering at random: nobody may fall, and everybody must always be able to walk on.
+  const wander = await steady.evaluate(() => {
+    let seed = 7
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const still = { forward: 0, right: 0, hurry: false }
+    const ahead = { forward: 1, right: 0, hurry: true }
+    const lows = [0, 0], highs = [0, 0], visits = [0, 0], stuck = []
+    const reach = { x: [0, 0], z: [0, 0] }
+    const from = { place: player.place, feet: player.feet.clone(), yaw: player.yaw }
+    // Some start at the far ends, which nobody wandering from the square would get to.
+    const ends = { 24: [-45, 49], 30: [-90, -26], 36: [48, -60], 42: [110, -13] }
+    let end
+    for (let person = 0; person < 48; person++) {
+      end = ends[person] ?? end
+      player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 1, feet: from.feet.clone().set(0, 0, 8), yaw: 0 })
+      player.yaw = random() * 7
+      for (let leg = 0; leg < 60; leg++) {
+        player.walk(0.5 + random() * 3, ahead)
+        player.yaw += (random() - 0.5) * 3
+        const { place, feet } = player
+        visits[place]++
+        lows[place] = Math.min(lows[place], feet.y)
+        highs[place] = Math.max(highs[place], feet.y)
+        if (!place) for (const k of ['x', 'z']) reach[k] = [Math.min(reach[k][0], feet[k]), Math.max(reach[k][1], feet[k])]
+        // From here, at least one way out.
+        const here = { place, feet: feet.clone(), yaw: player.yaw }
+        let best = 0
+        for (let i = 0; i < 8 && best < 1; i++) {
+          player.putAt({ ...here, yaw: (i * Math.PI) / 4 })
+          const through = player.walk(0.4, ahead).length
+          best = Math.max(best, through ? 9 : player.feet.distanceTo(here.feet))
+        }
+        if (best < 1) stuck.push([place, here.feet.x, -here.feet.z, here.feet.y].map((v) => +v.toFixed(2)))
+        player.putAt(here)
+        player.walk(0.1, still)
+      }
+    }
+    player.putAt(from)
+    return { lows, highs, visits, stuck, reach }
+  })
+  console.log(`     wanderers: ${JSON.stringify(wander)}`)
+  assert.deepEqual(wander.stuck, [], 'nobody gets stuck')
+  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.1, 'nobody falls')
+  assert.ok(Math.max(...wander.highs) < 0.1, 'or climbs onto anything')
+  assert.ok(wander.visits.every((n) => n > 100), 'they got about')
+  assert.ok(wander.reach.x[0] < -110 && wander.reach.x[1] > 120 && wander.reach.z[1] > 100, 'to the ends of the streets')
+
   await steady.context().close()
 
   // A phone: the left thumb walks, the right one looks.
   const phone = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })
+  const upright = await where(phone)
   const touch = await phone.context().newCDPSession(phone)
   const send = (type, ...points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) })
   await send('touchStart', [90, 600, 0])
@@ -227,13 +471,21 @@ try {
   await phone.screenshot({ path: `${OUT}/drive_phone.png` })
   await send('touchEnd')
   const there = await where(phone)
-  assert.ok(there.z < 9.5, 'the stick walks')
-  assert.ok(there.yaw < -0.1, 'the other thumb looks round at the same time')
+  assert.ok(Math.hypot(there.x - upright.x, there.z - upright.z) > 1.5, 'the stick walks')
+  assert.ok(there.yaw < upright.yaw - 0.1, 'the other thumb looks round at the same time')
   const phoneFps = await speed(phone)
+  await phone.getByRole('button', { name: 'Pull down the ticket' }).tap()
+  await phone.getByRole('button', { name: 'Pane 1, D' }).tap()
+  await phone.waitForTimeout(500)
+  assert.equal(await phone.getByRole('button', { name: 'Pane 1, D' }).getAttribute('aria-pressed'), 'true', 'the ticket works by touch')
+  const small = await phone.locator('button, input[type=range]:not(.disc)').evaluateAll((all) =>
+    all.map((b) => [b.textContent.trim() || b.ariaLabel, b.getBoundingClientRect()]).filter(([, r]) => Math.min(r.width, r.height) < 44).map(([name]) => name))
+  assert.deepEqual(small, [], 'everything is big enough for a thumb')
+  await phone.screenshot({ path: `${OUT}/drive_phone_ticket.png` })
 
   assert.deepEqual([...new Set(problems)], [], 'nothing in the console')
   console.log(`ok   high band ${closed.highDb.toFixed(0)} to ${opened.highDb.toFixed(0)} dB, peak ${opened.peak.toFixed(2)}`)
-  console.log(`     unlimited fps on this machine: quay ${shoreFps}, hall ${hallFps}, phone-sized ${phoneFps}`)
+  console.log(`     unlimited fps on this machine: square ${squareFps}, hall ${hallFps}, phone-sized ${phoneFps}`)
 } finally {
   await browser.close()
   await server.close()

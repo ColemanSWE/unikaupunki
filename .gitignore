@@ -1,6 +1,7 @@
 node_modules/
 dist/
 blender/out/
+blender/data/
 __pycache__/
 *.local
 .env

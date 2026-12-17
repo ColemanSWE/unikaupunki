@@ -27,19 +27,10 @@ import {
   type Material,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { Place } from './place'
+import { Place, type Played } from './place'
 import type { Player } from './player'
 import { linkPortals, type Portal } from './portal'
 import type { PlaceSpec } from './rooms'
-
-export interface Played {
-  /** The disc's place in its travel, 0 at the bottom and 1 at the top. It's the same disc in every place. */
-  disc: number
-  /** Brightness of the light band, 0 for none. */
-  band: number
-  /** Seconds, for the water. */
-  time: number
-}
 
 /** Doorways seen through doorways. Past this, an opening is filled with the far sky's haze. */
 const MAX_DEPTH = 2
@@ -53,6 +44,31 @@ const FAR = 4000
 const THRESHOLD = 0.25
 /** The disc's cube map is redrawn when the band has changed this much, not on every frame of a pulse. */
 const BAND_STEP = 0.08
+
+/** How close you have to be to take hold of the disc, from its middle, and of a pane, from its edge. In metres. */
+const DISC_REACH = 4
+const PANE_REACH = 2.5
+/** How far off the middle of the view they can be, as a share of its height. The disc's lets you face it without aiming. */
+const DISC_AIM = 0.18
+const PANE_AIM = 0.04
+
+/** Something that can be played: the disc, or a pane by number. */
+export type Playable = 'disc' | number
+
+/** How far along loading is once every file is here, and once every place is built. The rest is the shaders. */
+const DOWNLOADED = 0.6
+const BUILT = 0.9
+
+/** This browser can't draw the city at all, so trying again won't help. */
+export class NoGraphics extends Error {}
+
+/** Part of the window, in CSS pixels. */
+export interface Rect {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
 
 const NOWHERE = new Plane(new Vector3(0, 1, 0), 1e6)
 
@@ -118,11 +134,37 @@ export class View {
     this.doorway.add(this.door)
   }
 
-  static async load(canvas: HTMLCanvasElement, specs: PlaceSpec[]): Promise<View> {
-    const renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
+  /** onprogress hears how much is done, from 0 to 1. It only ever goes up. */
+  static async load(canvas: HTMLCanvasElement, specs: PlaceSpec[], onprogress: (done: number) => void): Promise<View> {
+    let renderer: WebGLRenderer
+    try {
+      renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' })
+    } catch (cause) {
+      throw new NoGraphics('WebGL is unavailable', { cause })
+    }
     const loader = new GLTFLoader()
-    const roots = await Promise.all(specs.map((s) => loader.loadAsync(s.url)))
-    const view = new View(renderer, roots.map((gltf, i) => new Place(renderer, i, gltf.scene, specs[i].sky)))
+    const arrived = specs.map(() => 0)
+    const report = () => onprogress(DOWNLOADED * (arrived.reduce((a, b) => a + b) / specs.length))
+    const roots = await Promise.all(
+      specs.map(async (s, i) => {
+        const gltf = await loader.loadAsync(s.url, ({ loaded, total }) => {
+          // A compressing host doesn't say how long a file is. Then it counts once it's here.
+          if (total) arrived[i] = Math.max(arrived[i], Math.min(loaded / total, 1))
+          report()
+        })
+        arrived[i] = 1
+        report()
+        return gltf.scene
+      }),
+    )
+    const places: Place[] = []
+    for (const [i, root] of roots.entries()) {
+      await painted() // building one blocks the page, so show how far it got first
+      places.push(new Place(renderer, i, root, specs[i].sky))
+      onprogress(DOWNLOADED + (BUILT - DOWNLOADED) * ((i + 1) / roots.length))
+    }
+    await painted()
+    const view = new View(renderer, places)
     // Compile with the clipping every real draw uses, or each program would be built twice.
     renderer.clippingPlanes = [NOWHERE, NOWHERE]
     await Promise.all(view.places.map((p) => renderer.compileAsync(p.scene, view.camera)))
@@ -145,13 +187,14 @@ export class View {
     })
   }
 
-  render(player: Player, { disc, band, time }: Played): void {
+  render(player: Player, played: Played): void {
     const { renderer, camera } = this
+    const { disc, band } = played
     camera.position.copy(player.eye)
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
     camera.updateMatrixWorld()
 
-    for (const place of this.places) place.setPlayed(disc, band, time)
+    for (const place of this.places) place.setPlayed(played)
     const sight = this.lookFrom(this.places[player.place], camera, NOWHERE, new Vector4(-1, -1, 1, 1), 0)
     const sights = [sight, ...sight.doors.flatMap((d) => d.beyond ?? [])]
     for (const place of new Set(sights.map((s) => s.place))) this.drawSurroundings(place, disc, band)
@@ -161,6 +204,35 @@ export class View {
     renderer.clear()
     this.drawSight(sight, 0)
     renderer.setScissorTest(false)
+  }
+
+  /** What you could take hold of from where you stand: whatever you're looking at, if it's within reach. */
+  inReach(player: Player): Playable | undefined {
+    const { width, height } = this.size
+    const [x, y] = [width / 2, height / 2]
+    if (this.discInReach(player) && this.isOnDisc(player, x, y, height * DISC_AIM)) return 'disc'
+    const near = this.places[player.place].panes.map(({ group, width, depth }) => {
+      const p = group.worldToLocal(player.feet.clone())
+      return Math.hypot(Math.max(Math.abs(p.x) - width / 2, 0), Math.max(p.z, -depth - p.z, 0)) < PANE_REACH
+    })
+    if (!near.includes(true)) return
+    const pane = this.paneAt(player, x, y, height * PANE_AIM)
+    return pane !== undefined && near[pane] ? pane : undefined
+  }
+
+  discInReach(player: Player): boolean {
+    return this.toDisc(player) < DISC_REACH
+  }
+
+  /** Where your gaze meets the disc's upright path, on the disc's own scale: 0 is the bottom of its travel, 1 the top. */
+  gazeOnDisc(player: Player): number {
+    const [lo, hi] = this.places[player.place].travel
+    return (player.eye.y + Math.tan(player.pitch) * Math.max(this.toDisc(player), 1) - lo) / (hi - lo)
+  }
+
+  private toDisc({ place, eye }: Player): number {
+    const { position } = this.places[place].disc
+    return Math.hypot(position.x - eye.x, position.z - eye.z)
   }
 
   /** Whether a point in the window, in CSS pixels, is on the disc. slack widens it, for fingers. */
@@ -185,7 +257,7 @@ export class View {
   }
 
   /** The disc's bounds in the window in CSS pixels, or nothing if it's behind you. */
-  discRect(player: Player): { left: number; top: number; right: number; bottom: number } | undefined {
+  discRect(player: Player): Rect | undefined {
     const { disc } = this.places[player.place]
     disc.geometry.computeBoundingBox()
     const { min, max } = disc.geometry.boundingBox!
@@ -205,6 +277,45 @@ export class View {
     return out
   }
 
+  /** The pane at a point in the window, in CSS pixels. slack widens them, since from far off they're very flat. */
+  paneAt(player: Player, x: number, y: number, slack = 0): number | undefined {
+    const place = this.places[player.place]
+    const { width, height } = this.size
+    const at = new Vector2(x, y)
+    const found = place.panes
+      .map((pane, i) => {
+        this.raycaster.setFromCamera(new Vector2((x / width) * 2 - 1, 1 - (y / height) * 2), this.camera)
+        // Close by, a pane can reach behind you, where it has no place in the window. So follow the pointer to it.
+        const ray = this.raycaster.ray.clone().applyMatrix4(pane.group.matrixWorld.clone().invert())
+        const t = -ray.origin.y / ray.direction.y
+        const p = ray.at(t, new Vector3())
+        if (t > 0 && Math.abs(p.x) <= pane.width / 2 && p.z <= 0 && p.z >= -pane.depth) return { i, off: 0 }
+        const corners = this.paneCorners(place, i)
+        return { i, off: corners ? toEdges(at, corners) : Infinity }
+      })
+      .filter(({ off }) => off <= slack)
+      .sort((a, b) => a.off - b.off)[0]
+    if (!found) return
+    // Not through a wall or a doorway. The floor just over a shut pane doesn't count.
+    const pane = place.panes[found.i]
+    const middle = pane.group.localToWorld(new Vector3(0, 0, -pane.depth / 2))
+    const { ray } = this.raycaster
+    ray.set(this.camera.position.clone(), middle.clone().sub(this.camera.position).normalize())
+    const distance = middle.distanceTo(ray.origin)
+    const wall = place.colliders.rayIntersect(ray)
+    if (wall && wall.distance < distance - 1.5) return
+    if (this.portals.some((p) => p.place === player.place && blocks(p, ray.origin, ray.direction, distance))) return
+    return found.i
+  }
+
+  /** A pane's bounds in the window, or nothing if any of it is behind you. */
+  paneRect(player: Player, pane: number): Rect | undefined {
+    const corners = this.paneCorners(this.places[player.place], pane)
+    if (!corners) return
+    const [xs, ys] = [corners.map((c) => c.x), corners.map((c) => c.y)]
+    return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
+  }
+
   /** How far the disc's whole travel is on screen, in CSS pixels, so a drag keeps it under the pointer. */
   travelPixels(player: Player): number {
     const { disc, travel } = this.places[player.place]
@@ -222,6 +333,16 @@ export class View {
     this.door.geometry.dispose()
     this.shadowPass.dispose()
     this.renderer.dispose()
+  }
+
+  private paneCorners(place: Place, i: number): Vector2[] | undefined {
+    const pane = place.panes[i]
+    if (!pane) return
+    const { group, width, depth } = pane
+    const corners = [[-1, 0], [1, 0], [1, -1], [-1, -1]].map(([x, z]) =>
+      this.toWindow(group.localToWorld(new Vector3((x * width) / 2, 0, z * depth))),
+    )
+    return corners.every((c) => c !== undefined) ? corners : undefined
   }
 
   private toWindow(p: Vector3): Vector2 | undefined {
@@ -273,7 +394,14 @@ export class View {
     }
     place.disc.visible = false
     renderer.autoClear = true
+    // Shiny things read this picture, so they go without while it's drawn.
+    const { localCube, nearOn } = place.uniforms
+    const picture = localCube.value
+    localCube.value = null
+    nearOn.value = 0
     place.cube.update(renderer, place.scene)
+    localCube.value = picture
+    nearOn.value = 1
     renderer.autoClear = false
     place.disc.visible = true
     this.setReflecting(place, false)
@@ -392,6 +520,24 @@ export class View {
     renderer.setScissor(x, y, Math.ceil(((rect.z + 1) / 2) * width) - x, Math.ceil(((rect.w + 1) / 2) * height) - y)
     renderer.setScissorTest(true)
   }
+}
+
+/** Waits until what has changed on the page can be seen. A hidden tab never paints, so it doesn't wait for that. */
+const painted = () =>
+  new Promise<void>((done) => {
+    if (document.hidden) setTimeout(done)
+    else requestAnimationFrame(() => setTimeout(done))
+  })
+
+/** How far a point is from the nearest side of an outline. */
+function toEdges(p: Vector2, outline: Vector2[]): number {
+  return Math.min(
+    ...outline.map((a, i) => {
+      const side = outline[(i + 1) % outline.length].clone().sub(a)
+      const t = Math.min(Math.max(p.clone().sub(a).dot(side) / Math.max(side.lengthSq(), 1e-6), 0), 1)
+      return p.distanceTo(a.clone().addScaledVector(side, t))
+    }),
+  )
 }
 
 /** A camera whose matrices are set by hand. */

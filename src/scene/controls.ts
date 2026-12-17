@@ -1,6 +1,8 @@
 import type { Intent } from './player'
 
 const TURN_PER_PIXEL = 0.0042
+/** With the mouse captured, when it has the whole desk to move on. */
+export const MOUSE_TURN = 0.0022
 const TURN_SPEED = 1.9
 const STICK_REACH = 46
 /** A touch that lands here, left of the middle and below the top third, is for walking. */
@@ -12,8 +14,6 @@ const WALK_KEYS: Record<string, [forward: number, right: number, turn: number]> 
   KeyS: [-1, 0, 0],
   KeyA: [0, -1, 0],
   KeyD: [0, 1, 0],
-  KeyQ: [0, 0, 1],
-  KeyE: [0, 0, -1],
   ArrowUp: [1, 0, 0],
   ArrowDown: [-1, 0, 0],
   ArrowLeft: [0, 0, 1],
@@ -28,8 +28,8 @@ export interface Stick {
 }
 
 /**
- * Turns keys, mouse and fingers into walking and looking. Each pointer has one job from the moment it lands:
- * the stick, looking round, or whatever grab() claims it for.
+ * Turns keys, mouse and fingers into walking and looking. A captured mouse looks round just by moving. Otherwise each
+ * pointer has one job from the moment it lands: the stick, or looking round by dragging.
  */
 export class Controls {
   stick: Stick | undefined
@@ -37,6 +37,7 @@ export class Controls {
   private readonly held = new Set<string>()
   private stickPointer: number | undefined
   private look: { pointer: number; x: number; y: number } | undefined
+  private captured = false
   private turned = 0
   private tilted = 0
 
@@ -61,6 +62,12 @@ export class Controls {
     this.setStick(undefined)
   }
 
+  /** Whether the browser has given us the mouse (pointer lock). */
+  capture(on: boolean): void {
+    this.captured = on
+    this.look = undefined
+  }
+
   pointerdown(e: PointerEvent): void {
     const forStick = e.clientX < innerWidth * STICK_WIDTH && e.clientY > innerHeight * STICK_TOP
     if (e.pointerType === 'touch' && forStick && this.stickPointer === undefined) {
@@ -72,7 +79,11 @@ export class Controls {
   }
 
   pointermove(e: PointerEvent): void {
-    if (e.pointerId === this.stickPointer && this.stick) {
+    if (this.captured && e.pointerType === 'mouse') {
+      // Your head follows the mouse: right is right, and up is up.
+      this.turned -= e.movementX * MOUSE_TURN
+      this.tilted -= e.movementY * MOUSE_TURN
+    } else if (e.pointerId === this.stickPointer && this.stick) {
       const x = e.clientX - this.stick.left
       const y = e.clientY - this.stick.top
       const k = Math.min(STICK_REACH / Math.max(Math.hypot(x, y), 1), 1)
@@ -90,10 +101,6 @@ export class Controls {
     if (e.pointerId !== this.stickPointer) return
     this.stickPointer = undefined
     this.setStick(undefined)
-  }
-
-  get looking(): boolean {
-    return this.look !== undefined
   }
 
   /** What has been asked for since the last call. */

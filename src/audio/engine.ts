@@ -1,7 +1,9 @@
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, cutoffFor, SCORE, type Part, type PlaceName } from './score'
+import { chordLevelFor, crossingsAt, cutoffFor, INVITED, PANES, SCORE, type Part, type PlaceName } from './score'
 
 const LEVEL = 0.8
+/** Squared, so the slider's steps sound even instead of crowding at the quiet end. */
+export const levelFor = (volume: number) => LEVEL * volume ** 2
 /** Long enough to hide a step in a gain, short enough to feel immediate. */
 const FADE = 0.04
 /** Walking changes the mix gradually already; this only smooths the steps between frames. */
@@ -25,18 +27,31 @@ export class AudioEngine {
   private readonly master = this.ctx.createGain()
   private readonly stems: Record<PlaceName, Stem>
   private readonly pulse = this.ctx.createGain()
-  private readonly clock = new BeatClock(SCORE.bpm, this.ctx.currentTime + 0.1)
-  private readonly pulseSteps = new StepScheduler(this.clock, SCORE.pulse.beats)
-  private readonly bellSteps = new StepScheduler(this.clock, 0.5)
+  private readonly clock: BeatClock
+  private readonly pulseSteps: StepScheduler
+  private readonly bellSteps: StepScheduler
+  /** For the panes. Tapping one sounds close and dry; a train ringing it goes through the room. */
+  private readonly taps = this.ctx.createGain()
+  private open: boolean[] = PANES.map(() => false)
+  private inviting = false
+  private volume: number
+  private muted = true
   private readonly timer: ReturnType<typeof setInterval>
 
-  constructor(disc: number, mix: Record<PlaceName, number>) {
+  /** beat is where the picture has got to, so that the sound joins it there. volume is 0 to 1. */
+  constructor(disc: number, mix: Record<PlaceName, number>, beat: number, volume: number) {
     const { ctx, master, pulse } = this
+    this.volume = volume
+    this.clock = new BeatClock(SCORE.bpm, ctx.currentTime - (beat * 60) / SCORE.bpm)
+    this.pulseSteps = new StepScheduler(this.clock, SCORE.pulse.beats)
+    this.bellSteps = new StepScheduler(this.clock, 0.5)
     master.gain.value = 0
     const limiter = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 6, ratio: 12, attack: 0.004, release: 0.2 })
     const room = new ConvolverNode(ctx, { buffer: this.roomImpulse(4.5) })
     const wet = new GainNode(ctx, { gain: 0.5 })
     pulse.connect(master)
+    this.taps.gain.value = mix.sornainen
+    this.taps.connect(master)
     room.connect(wet).connect(master)
     master.connect(limiter).connect(ctx.destination)
 
@@ -51,18 +66,26 @@ export class AudioEngine {
       part.chord.forEach((hz, i) => this.addVoice(hz, i, filter))
       return { part, level, filter, chord }
     }
-    this.stems = { shore: stem('shore'), hall: stem('hall') }
+    this.stems = { sornainen: stem('sornainen'), hall: stem('hall') }
 
     this.timer = setInterval(() => this.schedule(), TICK_MS)
     document.addEventListener('visibilitychange', this.onVisibility)
   }
 
   async play(): Promise<void> {
+    this.muted = false
     await this.ctx.resume()
-    this.master.gain.setTargetAtTime(LEVEL, this.ctx.currentTime, 0.25)
+    if (!this.muted) this.master.gain.setTargetAtTime(levelFor(this.volume), this.ctx.currentTime, 0.25)
+  }
+
+  /** 0 to 1. Kept for later while muted. */
+  setVolume(volume: number): void {
+    this.volume = volume
+    if (!this.muted) this.master.gain.setTargetAtTime(levelFor(volume), this.ctx.currentTime, FADE)
   }
 
   mute(): void {
+    this.muted = true
     this.master.gain.setTargetAtTime(0, this.ctx.currentTime, FADE)
   }
 
@@ -74,7 +97,19 @@ export class AudioEngine {
     }
   }
 
+  /** inviting means the first train will lift one pane by itself, and ring it. */
+  setPanes(open: boolean[], inviting: boolean): void {
+    this.open = [...open]
+    this.inviting = inviting
+  }
+
+  /** What a pane sounds like under a finger. */
+  tap(pane: number): void {
+    this.playPorcelain(PANES[pane].hz, this.ctx.currentTime, 0.1, this.taps)
+  }
+
   setMix(mix: Record<PlaceName, number>): void {
+    this.taps.gain.setTargetAtTime(mix.sornainen, this.ctx.currentTime, MIX_FADE)
     for (const name of Object.keys(mix) as PlaceName[]) {
       this.stems[name].level.gain.setTargetAtTime(mix[name], this.ctx.currentTime, MIX_FADE)
     }
@@ -108,6 +143,11 @@ export class AudioEngine {
         const hz = part.bells[step % part.bells.length]
         if (hz) this.playBell(hz, time, level)
       }
+      for (const { pane, carriage, loudness } of crossingsAt(step / 2)) {
+        if (!this.open[pane] && !(this.inviting && pane === INVITED && carriage === 0)) continue
+        this.playPorcelain(PANES[pane].hz, time, 0.075 * loudness, this.stems.sornainen.level)
+        this.playReed(PANES[pane].hz, time, 0.05 * loudness, this.stems.sornainen.level)
+      }
     }
   }
 
@@ -122,6 +162,36 @@ export class AudioEngine {
       osc.connect(env).connect(to)
       osc.start(time)
       osc.stop(time + decay * 7)
+    }
+  }
+
+  /** A tap on a cup: a few thin partials, none of them in tune with each other, the high ones gone at once. */
+  private playPorcelain(hz: number, time: number, peak: number, to: AudioNode): void {
+    for (const [ratio, share, decay] of [[1, 1, 0.34], [2.32, 0.4, 0.12], [4.25, 0.22, 0.05], [6.63, 0.12, 0.025]]) {
+      const osc = new OscillatorNode(this.ctx, { frequency: hz * ratio })
+      const env = new GainNode(this.ctx, { gain: 0 })
+      env.gain.setValueAtTime(0, time)
+      env.gain.linearRampToValueAtTime(peak * share, time + 0.002)
+      env.gain.setTargetAtTime(0, time + 0.002, decay)
+      osc.connect(env).connect(to)
+      osc.start(time)
+      osc.stop(time + decay * 8)
+    }
+  }
+
+  /** Air through a gap, the way an accordion does it. */
+  private playReed(hz: number, time: number, peak: number, to: AudioNode): void {
+    const env = new GainNode(this.ctx, { gain: 0 })
+    const soft = new BiquadFilterNode(this.ctx, { type: 'lowpass', frequency: hz * 3 })
+    env.gain.setValueAtTime(0, time)
+    env.gain.linearRampToValueAtTime(peak, time + 0.07)
+    env.gain.setTargetAtTime(0, time + 0.12, 0.42)
+    soft.connect(env).connect(to)
+    for (const detune of [-6, 5]) {
+      const osc = new OscillatorNode(this.ctx, { type: 'triangle', frequency: hz, detune })
+      osc.connect(soft)
+      osc.start(time)
+      osc.stop(time + 3.2)
     }
   }
 

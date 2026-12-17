@@ -1,6 +1,6 @@
 # Unikaupunki · Three studies for midnight
 
-Working sketches for *Helsinki After Midnight*. Start in Sörnäinen. The other two views are possible answers to the question of where that train goes. Keep generated pictures outside the project as disposable studies. Build the final frames from fresh models and location references.
+Working sketches for *Unikaupunki*. Start in Sörnäinen. The other two views are possible answers to the question of where that train goes. Keep generated pictures outside the project as disposable studies. Build the final frames from fresh models and location references.
 
 ## 01 · Vaasanpuistikko, Sörnäinen — Underfoot
 

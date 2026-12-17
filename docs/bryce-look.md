@@ -33,13 +33,23 @@ materials in Blender too. Image textures aren't carried across yet: add that wit
 
 ## How close it is
 
-1600x900, each room from where you arrive, with the disc low and high and the doorways filled with flat colour
+1600x900, each place from where you arrive, with the disc low and high and the doorways filled with flat colour
 (2026-12-16):
 
 | | Mean difference, of 255 | Pixels more than 24 out |
 | --- | --- | --- |
-| Quay | 2.1 | 0.8% |
-| Hall | 2.5 to 2.6 | 1.6 to 1.7% |
+| Sörnäinen | 7.1 to 7.3 | 9.7 to 10.4% |
+| Hall | 2.7 to 2.9 | 1.7 to 1.8% |
+
+Walls, floor, sky and shadows on the square match as closely as the hall does. The rest of the difference is in two
+kinds of place, both known and neither obvious without the reference beside it:
+
+- **Windows, pipes, balls and other shiny things.** Cycles mirrors the square exactly. The browser looks the reflection
+  up in the disc's picture of its surroundings, as if everything stood on a sphere 45 m away, and softens it beyond
+  that. It's the right colours and not the right houses. This is
+  most of what's left, and it grew from 5.3 as the square got more for the windows and pipes to mirror.
+- **What's seen through glass.** The browser mixes glass with what's behind it after the picture is encoded for the
+  screen, and Cycles before. The train looks a little paler and pinker through the paving.
 
 An earlier test put live objects over a Cycles plate. It matched only slightly better than drawing everything live,
 the light band couldn't fall on the painted stone, and nobody can walk around a plate, so it was dropped. It's in
@@ -47,9 +57,25 @@ git history at d2e31bd.
 
 ## Known limits
 
-- Each place has one level mirror, its water or its floor, and one disc that mirrors its surroundings. Other
-  surfaces mirror only sky and water, not their neighbours, so keep them matt or nearly so. A second chrome object
-  needs its own cube map.
-- No glass or refraction yet.
+- Each place has one exact reflection. Its water, floor and glass can share it if they're all at one level, as in
+  Sörnäinen. It also has one disc with a picture of its
+  surroundings. Everything else that's shiny borrows the disc's picture (`near` in `src/look/material.ts`), so nothing
+  should depend on reading a reflection in it.
+- Glass is clear and thin: `opacity` in a preset is how much of it is glass. It doesn't bend what's behind it, and the
+  sun goes straight through it.
 - Granite and ripples are still worked out per pixel, and granite is now the biggest cost of a frame. Not measured on
   a real phone yet.
+
+## Things that move
+
+Set in Blender (`mover` and `train` in `blender/place.py`), moved in the browser by the music's clock
+(`src/scene/place.ts`, `src/scene/line.ts`):
+
+- **Movers** rise with the disc, bob, turn, roll, or sway. What does any of those on the beat leaves a resting shadow, because shadows are only
+  redrawn when the disc moves.
+- **Panes** open on a hinge when they're played, in the browser only: the Cycles frames keep them shut. A passing
+  carriage pushes them a little further.
+- **The train** follows a closed line, one lap in 32 beats, fast in the air and at one steady speed under the
+  glass, where its front window crosses the panes exactly on their beats. It has no shadow.
+
+The sums exist twice, like the look: change both. Stills and reduced motion stop at `STILL_BEAT`, also in both.

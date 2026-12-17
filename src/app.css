@@ -12,3 +12,64 @@ body {
   touch-action: none;
   overscroll-behavior: none;
 }
+
+/* For the ticket (src/ui/Ticket.svelte): registered, so that they can be animated. */
+@property --w {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --x {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --step {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --o0 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --o1 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --o2 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --o3 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}

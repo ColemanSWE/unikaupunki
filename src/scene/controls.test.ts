@@ -1,5 +1,7 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { Controls } from './controls'
+
+vi.stubGlobal('HTMLInputElement', class {}) // the tests run outside a browser
 
 const key = (code: string) => ({ code, preventDefault() {} }) as unknown as KeyboardEvent
 
@@ -20,8 +22,20 @@ test('directions on different axes combine', () => {
   const c = new Controls()
   c.keydown(key('KeyW'))
   c.keydown(key('KeyD'))
-  c.keydown(key('KeyQ'))
+  c.keydown(key('ArrowLeft'))
   const { forward, right, turn } = c.read(0.1)
   expect([forward, right]).toEqual([1, 1])
   expect(turn).toBeGreaterThan(0)
+})
+
+test('a captured mouse turns your head the way it moves, with no button down', () => {
+  const c = new Controls()
+  const move = { pointerType: 'mouse', pointerId: 1, movementX: 100, movementY: -50 } as PointerEvent
+  c.pointermove(move)
+  expect(c.read(0.1)).toMatchObject({ turn: 0, tilt: 0 })
+  c.capture(true)
+  c.pointermove(move)
+  const { turn, tilt } = c.read(0.1)
+  expect(turn).toBeLessThan(0) // to the right
+  expect(tilt).toBeGreaterThan(0) // up
 })

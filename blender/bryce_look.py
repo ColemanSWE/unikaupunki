@@ -214,16 +214,31 @@ def material(preset, sky_name):
         nt.links.new(_noise(nt, obj, sp["scale"], sp["detail"], sp["roughness"]), ramp.inputs["Fac"])
         col = _mix(nt, 1.0, ramp.outputs["Color"], p["diffuse"], "MULTIPLY")
 
+    if "ramp" in p:
+        rp = p["ramp"]
+        height = _n(nt, "ShaderNodeSeparateXYZ")
+        nt.links.new(obj, height.inputs[0])
+        ramp = _n(nt, "ShaderNodeValToRGB")
+        els = ramp.color_ramp.elements
+        while len(els) < len(rp["stops"]):
+            els.new(1.0)
+        for e, (pos, c) in zip(els, rp["stops"]):
+            e.position = pos
+            e.color = (*c, 1.0)
+        share = _math(nt, "DIVIDE", _math(nt, "SUBTRACT", height.outputs["Z"], rp["from"]), rp["to"] - rp["from"])
+        nt.links.new(share, ramp.inputs["Fac"])
+        col = _mix(nt, 1.0, ramp.outputs["Color"], col, "MULTIPLY")
+
     if "checker" in p:
         ck = p["checker"]
-        # Half a tile off the floor's own plane, so rounding there can't flip the colours.
-        at = _vmath(nt, "ADD", obj, (0.0, 0.0, ck["size"] / 2)).outputs[0]
+        # Tiles seen from above, whatever the slope. Half a tile up, so rounding can't flip the colours.
+        at = _vmath(nt, "ADD", _vmath(nt, "MULTIPLY", obj, (1.0, 1.0, 0.0)).outputs[0], (0.0, 0.0, ck["size"] / 2)).outputs[0]
         n = _n(nt, "ShaderNodeTexChecker")
         nt.links.new(at, n.inputs["Vector"])
         n.inputs["Scale"].default_value = 1.0 / ck["size"]
         _plug(nt, n.inputs["Color1"], ck["a"])
         _plug(nt, n.inputs["Color2"], ck["b"])
-        col = _mix(nt, 1.0, n.outputs["Color"], p["diffuse"], "MULTIPLY")
+        col = _mix(nt, 1.0, n.outputs["Color"], col, "MULTIPLY")
 
     nrm = None
     if "ripple" in p:
@@ -260,6 +275,15 @@ def material(preset, sky_name):
     total = _n(nt, "ShaderNodeAddShader")
     nt.links.new(refl.outputs[0], total.inputs[0])
     nt.links.new(hl.outputs[0], total.inputs[1])
+
+    if "opacity" in p:
+        # Clear glass: what's behind it shows through unbent, and the sun passes as if it weren't there.
+        clear = _n(nt, "ShaderNodeMixShader")
+        shadow = _n(nt, "ShaderNodeLightPath").outputs["Is Shadow Ray"]
+        _plug(nt, clear.inputs[0], _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", 1.0, shadow), p["opacity"]))
+        nt.links.new(_n(nt, "ShaderNodeBsdfTransparent").outputs[0], clear.inputs[1])
+        nt.links.new(total.outputs[0], clear.inputs[2])
+        total = clear
 
     # Distance haze: unlit, and only on what the camera sees directly.
     hz = s["distanceHaze"]

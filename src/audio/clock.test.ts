@@ -46,17 +46,17 @@ describe('the disc', () => {
 
 describe('walking between places', () => {
   it('sounds the same on both sides of a threshold', () => {
-    const before = mixFor('shore', [{ to: 'hall', distance: 0 }])
-    const after = mixFor('hall', [{ to: 'shore', distance: 0 }])
-    expect(before.shore).toBeCloseTo(after.shore)
+    const before = mixFor('sornainen', [{ to: 'hall', distance: 0 }])
+    const after = mixFor('hall', [{ to: 'sornainen', distance: 0 }])
+    expect(before.sornainen).toBeCloseTo(after.sornainen)
     expect(before.hall).toBeCloseTo(after.hall)
   })
 
   it('leaves the far place silent out of earshot, at a steady loudness all the way', () => {
-    expect(mixFor('shore', [{ to: 'hall', distance: 30 }]).hall).toBeCloseTo(0)
+    expect(mixFor('sornainen', [{ to: 'hall', distance: 30 }]).hall).toBeCloseTo(0)
     for (const distance of [0, 1, 3, 6, 9]) {
-      const { shore, hall } = mixFor('shore', [{ to: 'hall', distance }, { to: 'hall', distance: 20 }])
-      expect(shore ** 2 + hall ** 2).toBeCloseTo(1)
+      const { sornainen, hall } = mixFor('sornainen', [{ to: 'hall', distance }, { to: 'hall', distance: 20 }])
+      expect(sornainen ** 2 + hall ** 2).toBeCloseTo(1)
     }
   })
 })

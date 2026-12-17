@@ -6,19 +6,32 @@ import { SKY_GLSL, type Uniforms } from './sky'
 const glslFloat = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n))
 const glslVec3 = (c: readonly number[]) => `vec3(${c.map(glslFloat).join(', ')})`
 
+/** Blender's colour ramp, reading n and leaving its colour in c. */
+const rampSteps = (stops: [number, readonly number[]][]) =>
+  [
+    `vec3 c = ${glslVec3(stops[0][1])};`,
+    ...stops.slice(1).map(([pos, col], i) => {
+      const from = stops[i][0]
+      return `c = mix(c, ${glslVec3(col)}, clamp((n - ${glslFloat(from)}) / ${glslFloat(pos - from)}, 0.0, 1.0));`
+    }),
+  ].join('\n      ')
+
+/** A gradient from one height to another. */
+const rampGlsl = ({ from, to, stops }: NonNullable<MaterialPreset['ramp']>) => /* glsl */ `
+    {
+      float n = (vObject.z - ${glslFloat(from)}) / ${glslFloat(to - from)};
+      ${rampSteps(stops)}
+      diffuseColor.rgb *= c;
+    }`
+
 /** The colour of a procedural stone: Blender's noise through a colour ramp, as GLSL. */
 function speckleGlsl({ scale, detail, roughness, stops }: NonNullable<MaterialPreset['speckle']>): string {
-  const ramp = stops.slice(1).map(([pos, col], i) => {
-    const from = stops[i][0]
-    return `c = mix(c, ${glslVec3(col)}, clamp((n - ${glslFloat(from)}) / ${glslFloat(pos - from)}, 0.0, 1.0));`
-  })
   return /* glsl */ `
     {
       // Between the pixel's long side and its short one, or a floor seen at a low angle would go blank.
       float pixel = sqrt(length(dFdx(vObject)) * length(dFdy(vObject))) * ${glslFloat(scale)};
       float n = blNoiseSeen(vObject * ${glslFloat(scale)}, ${detail}, ${glslFloat(roughness)}, pixel);
-      vec3 c = ${glslVec3(stops[0][1])};
-      ${ramp.join('\n      ')}
+      ${rampSteps(stops)}
       diffuseColor.rgb *= c;
     }`
 }
@@ -57,11 +70,13 @@ function rippleGlsl({ scale, strength, detail }: NonNullable<MaterialPreset['rip
  * a draw into a texture the shader can also read:
  *   plane  the place's one level mirror, water or a polished floor, from the mirrored camera's picture
  *   cube   the disc, from a cube map drawn around it
+ *   near   anything else shiny, from the disc's cube map, as if it all stood on a sphere the size of the square.
+ *          Right in kind but not in detail: a window shows the houses opposite, not exactly the ones it should.
  */
 export function createBryceMaterial(
   p: MaterialPreset,
   shared: Uniforms,
-  mirrors: 'sky' | 'plane' | 'cube' = 'sky',
+  mirrors: 'sky' | 'plane' | 'cube' | 'near' = 'sky',
 ): MeshPhongMaterial {
   const alpha = p.specSize * p.specSize
   const mat = new MeshPhongMaterial({
@@ -69,6 +84,8 @@ export function createBryceMaterial(
     specular: new Color().setRGB(p.spec[0] * p.specAmt, p.spec[1] * p.specAmt, p.spec[2] * p.specAmt),
     shininess: Math.min(2 / (alpha * alpha) - 2, 20000),
     dithering: true,
+    transparent: p.opacity !== undefined,
+    opacity: p.opacity ?? 1,
   })
   const isPlane = mirrors === 'plane'
   const own: Uniforms = {
@@ -112,11 +129,11 @@ export function createBryceMaterial(
         }
         uniform samplerCube localCube;
         uniform vec3 localCubeAt;
-        uniform float localCubeReach;
+        uniform float localCubeReach, nearReach, nearOn;
         uniform vec3 bandCol;
         uniform float bandHeight, bandWidth, rippleTime;`,
       )
-      .replace('#include <map_fragment>', `#include <map_fragment>${p.speckle ? speckleGlsl(p.speckle) : ''}${p.checker ? checkerGlsl(p.checker) : ''}
+      .replace('#include <map_fragment>', `#include <map_fragment>${p.speckle ? speckleGlsl(p.speckle) : ''}${p.ramp ? rampGlsl(p.ramp) : ''}${p.checker ? checkerGlsl(p.checker) : ''}
         vec3 bBase = diffuseColor.rgb;
         diffuseColor.rgb *= bDiffuseAmt;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${p.ripple ? rippleGlsl(p.ripple) : ''}`)
@@ -166,6 +183,20 @@ export function createBryceMaterial(
             : ''
         }
         ${
+          mirrors === 'near'
+            ? /* glsl */ `
+        {
+          vec3 o = vWorld - localCubeAt;
+          float b = dot(o, refl);
+          float t = -b + sqrt(max(b * b - dot(o, o) + nearReach * nearReach, 0.0));
+          // Beyond the square that guess stops holding, so it goes soft there rather than showing houses askew.
+          float soft = 6.0 * smoothstep(0.6 * nearReach, 1.3 * nearReach, length(o));
+          vec4 hit = textureLod(localCube, o + refl * t, soft) * nearOn;
+          seen = seen * (1.0 - hit.a) + hit.rgb;
+        }`
+            : ''
+        }
+        ${
           mirrors === 'cube'
             ? /* glsl */ `
         {
@@ -174,7 +205,7 @@ export function createBryceMaterial(
           float b = dot(o, refl);
           float t = -b + sqrt(max(b * b - dot(o, o) + localCubeReach * localCubeReach, 0.0));
           vec3 look = o + refl * t;
-          vec4 hit = textureCube(localCube, look);
+          vec4 hit = textureLod(localCube, look, 0.0);
           seen = seen * (1.0 - hit.a) + hit.rgb;
         }`
             : ''
@@ -186,10 +217,18 @@ export function createBryceMaterial(
           + reflectedLight.directSpecular
           + bSpec * seen;
         float haze = hazeOn * hazeAmount * (1.0 - exp(-distance(vWorld, cameraPosition) / hazeDist));
-        outgoingLight = mix(outgoingLight, skyHaze, haze);`,
+        ${
+          p.opacity === undefined
+            ? 'outgoingLight = mix(outgoingLight, skyHaze, haze);'
+            : /* glsl */ `
+        // The haze in front of glass is solid, so it also hides what's behind.
+        float seenThrough = (1.0 - opacity) * (1.0 - haze);
+        outgoingLight = mix(outgoingLight * opacity, skyHaze, haze) / (1.0 - seenThrough);
+        diffuseColor.a = 1.0 - seenThrough;`
+        }`,
       )
   }
   // Materials with different GLSL must not share a compiled program.
-  mat.customProgramCacheKey = () => JSON.stringify([p.speckle, p.checker, p.ripple, mirrors])
+  mat.customProgramCacheKey = () => JSON.stringify([p.speckle, p.ramp, p.checker, p.ripple, p.opacity !== undefined, mirrors])
   return mat
 }

@@ -1,14 +1,19 @@
-# Helsinki After Midnight
+# Unikaupunki
 
 An interactive ambient album set in a Helsinki that never existed. The concept and build plan are in
-[HELSINKI_AFTER_MIDNIGHT.md](HELSINKI_AFTER_MIDNIGHT.md).
+[CONCEPT.md](CONCEPT.md).
 
-**Now:** a walkable test of the idea. A granite quay and a pillared hall are joined by a staircase and an arch that
-can't both be true. Both rooms are placeholders, and the sound is a stand-in for the real composition. Sörnäinen is
-the first real location.
+**Now:** a first Sörnäinen, as a dream of itself. The square over the metro station floats level with an endless sea.
+The yellow house comes apart as you raise the disc, the metro flies a curve round it all, the supermarket is asleep,
+and Vaasankatu sways. Helsinginkatu and Hämeentie can be walked to their ends. Four panes in the glass paving open, and the train under them rings the ones you leave open. The
+station's stairs and a passage in the house both lead to a pillared hall, which can't be true. The hall is a
+placeholder, and so is the sound. What should be impossible next is open: [docs/dream-brief.md](docs/dream-brief.md).
 
-Walk with W A S D or the arrow keys (Shift to hurry), and drag to look. On a phone, the left thumb walks and the right
-one looks. Drag the chrome disc up and down.
+Click the picture to look round with the mouse (Esc frees it), and walk with W A S D (Shift to hurry). Up close, a prompt
+says what E or a click will do: grab the chrome disc, which then follows your gaze until you let go, or open the
+white-edged panes of glass. 1 to 4 work the panes from anywhere, and so does the ticket in the corner. M is the sound.
+Without a mouse, the arrow keys walk and turn, and move the disc while you hold it. On a phone, the left thumb walks and
+the right one looks; drag the disc and tap the glass.
 
 ## Run it
 
@@ -19,21 +24,24 @@ one looks. Drag the chrome disc up and down.
 | --- | --- |
 | `npm run build` | Static site in `dist/`, with relative paths, so it runs from any folder |
 | `npm run check`, `npm test` | Types, unit tests |
-| `npm run rooms` | Rebuilds the rooms in headless Blender: glTF and reference frames. Needs `blender` on the PATH |
+| `npm run city` | Downloads the city's building outlines round Sörnäinen to `blender/data/`. Needed once, before `npm run sornainen` |
+| `npm run sornainen` | Rebuilds the square in headless Blender: glTF and reference frames. Needs `blender` on the PATH |
+| `npm run rooms` | The same for the placeholder hall |
 | `npm run compare` | After a build: measures the browser against the Cycles frames |
-| `npm run drive` | After a build: walks the whole loop in Chrome, plays the disc, and checks picture and sound. Add `-- --poster` to save the arrival view as the poster |
+| `npm run drive` | After a build: loads, walks the whole loop in Chrome, walks the streets to their ends, plays the disc, the glass panes and the volume, sends people wandering to see that nobody gets stuck, and checks picture and sound. Add `-- --poster` to save the arrival view as the poster, then build again |
 
 On Windows, if `blender` isn't on the PATH:
 
-    & "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" -b --python blender/rooms.py --
+    & "C:\Program Files\Blender Foundation\Blender 5.1\blender.exe" -b --python blender/sornainen.py --
 
-Address options: `?place=hall` starts in the hall, `?disc=0.5` sets the disc, `?flat` fills doorways with plain colour,
-`?still` stops motion and hides the controls.
+Address options: `?place=hall` starts in the hall, `?disc=0.5` sets the disc, `?panes=0110` the glass, `?flat` fills doorways with plain colour,
+`?still` stops motion and hides the controls, and `&beat=20` picks the moment (the train's lap is 32 beats).
 
 ## Layout
 
 - `look/bryce.json` - the Bryce settings. Cycles and the browser both read this one file.
-- `blender/` - `bryce_look.py` builds the look in Cycles; `rooms.py` builds, renders and exports the two rooms.
+- `blender/` - `bryce_look.py` builds the look in Cycles; `place.py` is what every place is
+  built with; `sornainen.py` and `rooms.py` build, render and export the square and the hall.
 - `src/look/` - the same sky and materials in GLSL. `src/scene/` - places, doorways, walking, controls
   and drawing it all.
 - `src/audio/` - the beat clock, scheduler, voices and the mix between places. `score.ts` is the placeholder music.

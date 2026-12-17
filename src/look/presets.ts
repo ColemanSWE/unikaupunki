@@ -30,7 +30,11 @@ export interface MaterialPreset {
   specSize: number
   reflect: number
   reflectCol: Rgb
+  /** Clear glass: how much of it is glass, and how much is what's behind. Solid without it. */
+  opacity?: number
   speckle?: { scale: number; detail: number; roughness: number; stops: [number, Rgb][] }
+  /** A gradient up the object, between two heights in metres. */
+  ramp?: { from: number; to: number; stops: [number, Rgb][] }
   checker?: { size: number; a: Rgb; b: Rgb }
   ripple?: { scale: Rgb; strength: number; detail: number }
 }
