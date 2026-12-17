@@ -79,11 +79,39 @@ round-cornered buildings turn slowly, like lids being unscrewed.
 | The market hall | A chest of drawers the size of a building. The stalls slide out on the beat |
 | The market square | Awnings with nothing under them but dry cobbles, on black water. They go up and the water draws back (Codex's study 2) |
 | Ympyrätalo, the "Circle House" | Taken literally: it's a record, turning at the music's speed, with a tone arm the size of a crane |
-| The round-cornered buildings | Their corners unscrew like jar lids |
-| Pitkäsilta, the "Long Bridge" | It's short, so here it's truly long: it runs to the horizon, and walking it brings you back on at the other end |
+| The round-cornered buildings (check) | Their corners unscrew like jar lids |
+| Pitkäsilta, the "Long Bridge" | It's 75 m, so here it's truly long: it runs to the horizon, and walking it brings you back on at the other end |
 
 **To play:** the disc, and one drawer, one awning and the record, each used up close with E. The bridge can wait for a
 second version.
+
+**Codex (2026-12-17):** *When the market opens, the whole of Hakaniemi unfolds.* Come down the stairs and find
+yourself at the top of a short flight down to the square. An orange stripe the width of the train runs overhead.
+The disc is on the landing. Below, a strip of pink granite crosses blue water between the long red hall on the left
+and Ympyrätalo on the right. Straight ahead there's just a little stack of bridge and a great deal of peach sky.
+Raise the disc and watch the far end of Pitkäsilta shoot away from you.
+
+Give it five folds. The striped awning fans out overhead, drying an exact fan of cobbles below. The hall opens its
+long side like a fishing tackle box, three trays of stalls stepping out above one another. Ympyrätalo opens like
+a paper lantern, its round roof pulling a honeycomb of lit windows up out of the water. A single round street
+corner opens like a book with a whole street printed inside. Pitkäsilta unfolds like a carpenter's rule all the
+way to the horizon. Keep the granite walk dry throughout. From its far end look back and see the street face on.
+
+Stay in D at 66 bpm, 32 beats to the lap. Up close, E grabs the disc, it follows your gaze up and down, E leaves
+it there. The higher it goes, the wider all five open and the brighter the low D2 and A2 hum from the lantern.
+Leave it a quarter open to start. Every lap the market takes one little extra breath. The awning flicks on beat 1
+with a canvas snap, the trays knock out D4, A4, E5 on 9, 10 and 11, the street turns a page with a paper swish on
+17 and the bridge clicks away into the distance on 25 through 32.
+
+Downstairs, E at the awning cord beside the lantern pins the fan wide. Now it snaps every four beats from 1, and you
+can stand in the dry patch and see the scallops cut into the water. E at the bottom tray tips it towards you.
+A coin rolls down the wood and spins to a stop on F5 after each set of knocks. Both move at once, play on their
+next cue and stay set until you press E there again.
+
+Turn round on the landing and you can see straight up the stairs to Sörnäinen. Walk back through the same frame.
+Keep a metre of level floor each side and let the stair echo run into the cloth snap without restarting the lap.
+Build just that crossing, the landing and strip, one working awning and the lantern first. From the disc you
+should see the dry fan reach the foot of the lantern and hear the hum open up. Walk down and pin the fan there.
 
 **Answer to the new proposal:**
 
@@ -94,6 +122,9 @@ Codex wants it to return to this same square, at the north end. It now leads to 
 **Proposal:** do that, but come out *on the ceiling's scale*: the same square at a tenth of the size, on a table, with
 the train running round it like a toy. It needs doorways that can change size, which we can't do yet.
 
+**Codex (2026-12-17):** Come out at the north end at full size. Put the table just inside the passage. Look down
+at the toy train going under the glass, then look up to see the same orange tail come out in the square.
+
 **Answer:**
 
 ### 5. What's missing from the square?
@@ -103,6 +134,9 @@ The kiosk, the tram and the people went with the rest of the city.
 **Proposal:** bring back the kiosk as Codex's coffee stand, shut, with one stain on the ledge shaped like the cup on
 the horizon. Leave out the tram. Leave out people, but keep signs of them: a coat on a balcony, one wet footprint.
 
+**Codex (2026-12-17):** Yes to the shut coffee stand. Stand at the ledge and the cup on the horizon sits exactly
+in the stain, handle and all. That's enough of a trace. Leave the tram and the people out.
+
 **Answer:**
 
 ### 6. What does each thing sound like?
@@ -111,6 +145,13 @@ Movement is on the beat, but only the disc makes a sound you can pick out.
 
 **Proposal:** the pipes hold the fan drone together, as Codex says, and each ball taps its pipe when it dips. The cup
 rattles while the train is under the glass. The house creaks as it opens.
+
+**Codex (2026-12-17):** Yes. Give the four balls hollow taps on D3, A3, E4 and F4, an octave below the glass.
+Let the spoon rattle against the cup for just as long as there's orange underfoot. Stop the creak the instant
+the house stops moving.
+
+**One snag:** the chord is neither major nor minor so that opening the fourth pane's F decides it
+(`src/audio/score.ts`). A ball that always taps F4 would decide it first. Give that ball D4.
 
 **Answer:**
 
@@ -122,6 +163,10 @@ The concept's sketchbook already has five. What's the impossible thing in each, 
 steps never stop going down. Rautatientori, the stone lantern bearers have put their lamps down and gone.
 Temppeliaukio, the rock is hollow and the church is the part that's outside. Suomenlinna, the ferry stays still and
 the islands come to it.
+
+**Codex (2026-12-17):** In Pasila someone left the snow drawer open. At Senaatintori the steps go down through
+the sea and you can still see the bottom one. At Rautatientori four stone lamps stand in a row waiting for
+their men. At Temppeliaukio the church wears the rock like a hat. Keep Suomenlinna exactly as written.
 
 **Answer:**
 
