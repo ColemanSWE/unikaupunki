@@ -103,7 +103,10 @@ export class View {
   private readonly doorway = new Scene()
   private readonly door = new Mesh<PlaneGeometry, Material>(new PlaneGeometry(1, 1))
   private readonly paint = doorMaterials()
-  private readonly drawn: { disc: number; band: number }[]
+  /** Sees nothing, so drawing with it only makes the shadows. */
+  private readonly blind = new PerspectiveCamera(1, 1, 0.001, 0.002)
+  /** Where the disc was when each place's shadows and the disc's reflections were last drawn, and the band then. */
+  private readonly drawn: { shadows: number; mirrored: number; band: number; shadowsNext: boolean }[]
   private size = { width: 1, height: 1, ratio: 1 }
   /** For tests: fill every doorway with flat colour, as the Cycles frames do. */
   flatPortals = false
@@ -112,7 +115,9 @@ export class View {
     this.renderer = renderer
     this.places = places
     this.portals = linkPortals(places.flatMap((p) => p.portals))
-    this.drawn = places.map(() => ({ disc: NaN, band: NaN }))
+    this.drawn = places.map(() => ({ shadows: NaN, mirrored: NaN, band: NaN, shadowsNext: true }))
+    this.blind.position.y = 1e5
+    this.blind.updateMatrixWorld()
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = BasicShadowMap
     renderer.autoClear = false
@@ -259,7 +264,7 @@ export class View {
   /** The disc's bounds in the window in CSS pixels, or nothing if it's behind you. */
   discRect(player: Player): Rect | undefined {
     const { disc } = this.places[player.place]
-    disc.geometry.computeBoundingBox()
+    if (!disc.geometry.boundingBox) disc.geometry.computeBoundingBox()
     const { min, max } = disc.geometry.boundingBox!
     const out = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }
     // The disc is round, so its width is the same from anywhere: measure it square to the camera.
@@ -379,19 +384,26 @@ export class View {
     return sight
   }
 
-  /** The disc's shadow and what it mirrors, when it has moved or the light on things has changed. */
+  /**
+   * The disc's shadow and what it mirrors, when it has moved or the light on things has changed. While it moves they
+   * take turns, a frame each: both together took longer than everything else in the picture.
+   */
   private drawSurroundings(place: Place, disc: number, band: number): void {
     const { renderer } = this
     const last = this.drawn[this.places.indexOf(place)]
-    const moved = disc !== last.disc
-    if (!moved && Math.abs(band - last.band) < BAND_STEP) return
+    const first = Number.isNaN(last.shadows)
+    const behind = disc !== last.mirrored || Math.abs(band - last.band) >= BAND_STEP
+    const shadows = disc !== last.shadows && (last.shadowsNext || !behind)
+    if (!shadows && !behind) return
     renderer.clippingPlanes = [NOWHERE, NOWHERE]
-    this.setReflecting(place, true)
-    if (moved) {
+    if (shadows) {
       place.sun.shadow.needsUpdate = true
       renderer.setRenderTarget(this.shadowPass)
-      renderer.render(place.scene, this.camera)
+      renderer.render(place.scene, this.blind)
+      Object.assign(last, { shadows: disc, shadowsNext: false })
+      if (!first) return
     }
+    this.setReflecting(place, true)
     place.disc.visible = false
     renderer.autoClear = true
     // Shiny things read this picture, so they go without while it's drawn.
@@ -405,7 +417,7 @@ export class View {
     renderer.autoClear = false
     place.disc.visible = true
     this.setReflecting(place, false)
-    Object.assign(last, { disc, band })
+    Object.assign(last, { mirrored: disc, band, shadowsNext: true })
   }
 
   /** What the water or the floor shows: the place from the camera's mirror image, under the surface. */

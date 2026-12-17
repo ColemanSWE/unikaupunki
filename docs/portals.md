@@ -59,4 +59,6 @@ What made the difference, and should stay:
 - The reflection targets aren't multisampled. Three resolves the whole target after every draw into it, and a doorway
   takes several: 30 ms a frame on the Mac, for no visible difference.
 - The main reflection has at most one pixel per CSS pixel.
+- While the disc moves, its shadows and its reflections are redrawn in turn, a frame each. Holding it went from about
+  52 to 75 fps at 2560x1440 (the Windows PC, with another game open).
 - Granite skips layers of noise finer than a pixel, and ripples take one noise lookup instead of four.
