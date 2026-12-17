@@ -18,8 +18,9 @@ Add a row when the asset goes in, not later. Keep the author's credit line exact
 | --- | --- |
 | Sörnäinen: geometry, lettering (Blender's built-in font, and Anton below), materials and poster | `blender/sornainen.py`, `blender/place.py`, `blender/bryce_look.py`, `scripts/drive.mjs --poster`. Three buildings start from the city's outlines below |
 | The interface: ticket, radio, loading wire, saucer | `src/ui/` (drawn in CSS and SVG, with the system's own fonts) |
+| Hakaniemi: geometry, lettering (Blender's built-in font, and Anton below), materials. Nothing was traced or measured | `blender/hakaniemi.py`, `blender/parts.py`, `blender/place.py`, `blender/bryce_look.py` |
 | The hall: geometry, stone, chrome, water and sky | `blender/rooms.py`, `blender/place.py`, `blender/bryce_look.py` |
-| Placeholder chords, bells, pulse, pane notes and room reverb | `src/audio/` (synthesised in the browser) |
+| Placeholder chords, bells, pulse, pane notes, the awning's snap and room reverb | `src/audio/` (synthesised in the browser) |
 
 ## From elsewhere
 

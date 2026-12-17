@@ -6,8 +6,9 @@ Every place is its own world, with its own sky, sun, mirror and music. Places me
 thresholds of the same size, one in each place, and a fixed move that carries you from one to the other
 (`src/scene/portal.ts`). Nothing says the two have to agree about where they are, which is the whole trick.
 
-In Sörnäinen the station's stairs go down 3.4 m and come out on the hall floor. The arch leads from the hall floor
-straight back to the square, out of a courtyard passage, on the level.
+In Sörnäinen the station's stairs go down 3.4 m and come out at the top of a landing above the water at Hakaniemi. Turn
+round there and the same stairs go back up to the square. The yellow house's passage leads to the hall, on the level, and
+the hall's arch leads back.
 
 In Blender, `Place.portal(pair, x, y, z, yaw)` in `blender/place.py` makes one side. Give both sides the same pair
 name. A doorway opens only from its front; from behind it's an empty frame.

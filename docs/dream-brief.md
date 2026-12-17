@@ -5,8 +5,8 @@ surreal version of itself, in the manner of *Silicon Dreams*:
 [the surrealism of early 3D animation](https://cari.institute/aesthetics/silicon-dreams), sparse and floating and a
 little uncanny. This replaces the realism in `codex-brief.md`.
 
-Each question has a proposal. Agree, change it, or write something stranger. **1 and 2 are
-answered. 3 holds up the next work.**
+Each question has a proposal. Agree, change it, or write something stranger. **1 to 3 are
+answered. 4 to 8 are open.**
 
 ## The rules so far
 
@@ -113,11 +113,16 @@ Keep a metre of level floor each side and let the stair echo run into the cloth 
 Build just that crossing, the landing and strip, one working awning and the lantern first. From the disc you
 should see the dry fan reach the foot of the lantern and hear the hum open up. Walk down and pin the fan there.
 
-**Answer to the new proposal:**
+**Answer to the new proposal (owner, 2026-12-17):** Codex's, starting with its small first version.
+
+**Built (2026-12-17):** the crossing, the landing, the walk, the awning with its cord, and the lantern
+([arrival](hakaniemi/arrival.jpg), [open](hakaniemi/open.jpg), [the awning](hakaniemi/awning.jpg)). It hums on D and A, and
+the awning snaps once a lap, or every bar while its cord is pulled. The cobbles under the awning can be waded to while
+they're wet, so nobody is stranded when it shuts. Still to come: the hall as a tackle box, the street corner and the bridge.
 
 ### 4. The passage in the yellow house
 
-Codex wants it to return to this same square, at the north end. It now leads to the hall, like the stairs.
+Codex wants it to return to this same square, at the north end. It now leads to the hall.
 
 **Proposal:** do that, but come out *on the ceiling's scale*: the same square at a tenth of the size, on a table, with
 the train running round it like a toy. It needs doorways that can change size, which we can't do yet.

@@ -14,7 +14,10 @@ Objects carry a `role` the browser reads:
   mover    moves by itself, round its origin. Parts with the same `group` move as one. `rise` is how far it goes up as
            the disc does. It goes `bob` metres up and down, round `spin` times, and over by `sway` degrees either way
            about a level line pointing along `axis`, or over and over it `roll` times, every `every` beats, starting `phase` of the way in.
-           With `casts` 0 it has no shadow
+           With `casts` 0 it has no shadow. Two that only some have: `fan` is how many degrees it swings round its
+           origin as the awning opens, and `fold` how tall it is with the disc at the bottom, as a share of its full
+           height, like a paper lantern
+  cord     the awning's cord. E on it, round its origin, holds the awning open
   pane     part of playable pane number `pane`, flat and shut, with its hinge along its own X and its free edge toward
            +Y. `width` is along the hinge and `depth` across it
   train    part of a car, `car` counting back from the front, modelled round the car's middle with +X forward
@@ -117,15 +120,21 @@ class Place:
         o["role"], o["walk"] = "mirror", int(walk)
         self.scene.collection.objects.link(o)
 
-    def mover(self, group, pivot=(0, 0, 0), rise=0.0, bob=0.0, every=32, phase=0.0, spin=0, sway=0.0, axis=0.0, roll=0, casts=True):
+    def mover(self, group, pivot=(0, 0, 0), rise=0.0, bob=0.0, every=32, phase=0.0, spin=0, sway=0.0, axis=0.0, roll=0, casts=True, fan=0.0, fold=1.0):
         """Returns a role for add(): whatever gets it moves as one. Model it where it stands at rest."""
-        self.movers[f"mover:{group}"] = dict(group=group, pivot=pivot, rise=rise, bob=bob, every=every, phase=phase, spin=spin, sway=sway, axis=axis, roll=roll, casts=int(casts))
+        self.movers[f"mover:{group}"] = dict(group=group, pivot=pivot, rise=rise, bob=bob, every=every, phase=phase, spin=spin, sway=sway, axis=axis, roll=roll, casts=int(casts),
+                                             **({"fan": fan} if fan else {}), **({"fold": fold} if fold < 1 else {}))
         return f"mover:{group}"
 
     def pane(self, number, hinge, yaw, width, depth):
         """Returns a role for add(), for a pane modelled round the middle of its hinge."""
         self.panes[f"pane:{number}"] = dict(pane=number, hinge=hinge, yaw=yaw, width=width, depth=depth)
         return f"pane:{number}"
+
+    def cord(self, at):
+        """Returns the role for add() of the awning's cord, with its handle at a point."""
+        self.movers["cord"] = dict(pivot=at, casts=False)
+        return "cord"
 
     def train(self, points, pace, length, gap):
         """The line the train runs round. Its parts go in with the roles train:0, train:1 and so on."""
@@ -158,7 +167,8 @@ class Place:
                 turn = 2 * math.pi * (STILL_BEAT / o["every"] + o["phase"])
                 lift = o["rise"] * disc + o["bob"] * math.sin(turn)
                 o.location = Vector(self.movers[f"mover:{o['group']}"]["pivot"]) + Vector((0, 0, lift))
-                o.rotation_euler.z = turn * o["spin"]
+                o.rotation_euler.z = turn * o["spin"] + math.radians(o.get("fan", 0)) * disc
+                o.scale.z = o.get("fold", 1) + (1 - o.get("fold", 1)) * disc
                 if o["sway"] or o["roll"]:
                     along = Vector((math.cos(o["axis"]), math.sin(o["axis"]), 0))
                     o.rotation_euler = Matrix.Rotation(math.radians(o["sway"]) * math.sin(turn) + o["roll"] * turn, 3, along).to_euler()
@@ -218,7 +228,7 @@ class Place:
             o["role"], _, which = role.partition(":")
             if moves:
                 o.location = moves["pivot"]
-                for k in ("group", "rise", "bob", "every", "phase", "spin", "sway", "axis", "roll", "casts"):
+                for k in moves.keys() - {"pivot"}:
                     o[k] = moves[k]
                 o.visible_shadow = bool(moves["casts"])
             elif role in self.panes:

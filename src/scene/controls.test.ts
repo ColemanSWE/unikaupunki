@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest'
-import { Controls } from './controls'
+import { describe, expect, test, vi } from 'vitest'
+import { Controls, MOUSE_TURN } from './controls'
 
 vi.stubGlobal('HTMLInputElement', class {}) // the tests run outside a browser
 
@@ -38,4 +38,23 @@ test('a captured mouse turns your head the way it moves, with no button down', (
   const { turn, tilt } = c.read(0.1)
   expect(turn).toBeLessThan(0) // to the right
   expect(tilt).toBeGreaterThan(0) // up
+})
+
+describe('a leap the mouse never made', () => {
+  const after = (...moves: number[]) => {
+    const c = new Controls()
+    c.capture(true)
+    for (const movementX of moves) c.pointermove({ pointerType: 'mouse', pointerId: 1, movementX, movementY: 0 } as PointerEvent)
+    return -c.read(0.1).turn / MOUSE_TURN
+  }
+
+  test('is ignored, in either direction, and what comes round it is not', () => {
+    expect(after(4, 6, 900, 5, 3)).toBeCloseTo(18)
+    expect(after(4, -700, 5)).toBeCloseTo(9)
+    expect(after(640, 2)).toBeCloseTo(2) // as the mouse is captured
+  })
+
+  test("isn't mistaken for a quick flick, which speeds up", () => {
+    expect(after(10, 60, 220, 400, 380, 90)).toBeCloseTo(1160)
+  })
 })

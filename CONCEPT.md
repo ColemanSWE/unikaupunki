@@ -2,7 +2,7 @@
 
 *An interactive ambient album set in a Helsinki that never existed.*
 
-**Status** — A first **Sörnäinen** can be walked: the square, emptied of its city and afloat on an endless sea, with a house that comes apart as you play, a metro that flies and rings the glass you leave open, a sleeping supermarket and a street that sways. Two ways out lead to a placeholder hall. The rules for making a place strange, and the open questions, are in [docs/dream-brief.md](docs/dream-brief.md). Codex's studies are in [docs/scene-studies.md](docs/scene-studies.md), and its answers to an earlier, more realistic round in [docs/codex-brief.md](docs/codex-brief.md).
+**Status** — A first **Sörnäinen** can be walked: the square, emptied of its city and afloat on an endless sea, with a house that comes apart as you play, a metro that flies and rings the glass you leave open, a sleeping supermarket and a street that sways. Its stairs come out at a first, small **Hakaniemi**, where the market opens as you play: an awning fans out and dries the cobbles under it, and the Circle House pulls itself up out of the water like a paper lantern. The house's passage still leads to a placeholder hall. The rules for making a place strange, and the open questions, are in [docs/dream-brief.md](docs/dream-brief.md). Codex's studies are in [docs/scene-studies.md](docs/scene-studies.md), and its answers to an earlier, more realistic round in [docs/codex-brief.md](docs/codex-brief.md).
 
 *Changed on 16 December 2026: this was a set of still frames seen through a fixed camera. It's now one place you walk through, held together by impossible connections. The working title *Helsinki After Midnight* is gone; the project is called Unikaupunki. The first Sörnäinen, built true to the city's survey, was too true to life, and places are now surreal versions of themselves.*
 
@@ -70,7 +70,7 @@ Before modelling a landmark, try these three behaviours with primitive geometry 
 | Tap one of three lamps | The lamp glows immediately, then pulses on its beat | A bell pattern joins or leaves on the next beat |
 | Turn a ring | A reflection rotates around its rim | The melody moves through a small set of chord voicings |
 
-The disc is built, on the square and in the hall. The lamps became the square's four glass panes. Judge it by ear: if opening the filter feels satisfying with a plain disc and a single chord, the interaction is worth spending art time on. If the connection is hard to hear, simplify the mix before adding more controls.
+The disc is built, in every place. The lamps became the square's four glass panes. Judge it by ear: if opening the filter feels satisfying with a plain disc and a single chord, the interaction is worth spending art time on. If the connection is hard to hear, simplify the mix before adding more controls.
 
 For continuous gestures, smooth audio changes to prevent clicks. For changes that wait for a beat, acknowledge the input visually right away and show the moment the sound enters. Keep effects and levels within a comfortable range even when every layer plays.
 
@@ -110,7 +110,7 @@ Helsinki publishes its [3D city model](https://hri.fi/data/en/dataset/helsingin-
 | 2 | Glass and image textures, checked against Cycles | Glass is built, without refraction. Image textures wait for the first asset that needs one |
 | 3 | Sörnäinen, dreamed: a few real things, set loose, walkable | Built. Someone who knows the square still has to recognise it, and be surprised |
 | 4 | Its music and its playable glass panes, then its landmarks | A visitor can discover and play it without a walkthrough |
-| 5 | The stairs lead somewhere wrong: a first version of the next place | The connection survives turning round |
+| 5 | The stairs lead somewhere wrong: a first version of the next place | Built: Hakaniemi, with two of its five folds. The connection still has to surprise someone who hasn't seen it |
 | 6 | Real phones, keyboard access, the mix, a poster and a short capture | The list below is ticked |
 
 If time gets tight, finish one place and one connection. Cut extra places, extra objects and complex reflections first. Protect the time needed to make walking, sound and picture respond together.

@@ -4,7 +4,7 @@
  *
  * Every place has its own part, in the same key and on the same clock, so any two can sound together.
  */
-export type PlaceName = 'sornainen' | 'hall'
+export type PlaceName = 'sornainen' | 'hakaniemi' | 'hall'
 
 export interface Part {
   /** Held notes, in Hz, through the filter the disc opens. */
@@ -47,6 +47,8 @@ export const SCORE = {
   parts: {
     /** D, A and E, spread wide. Neither major nor minor, so that the fourth pane's F can decide. */
     sornainen: { chord: [73.42, 110, 164.81, 220, D4, E4], bells: [] },
+    /** The lantern's hum: D and A, low down, and nothing that would settle the square's chord for it. */
+    hakaniemi: { chord: [73.42, 110, 146.83, 220], bells: [] },
     /** G major over the same D, with bells that take five to the pulse's four. No F sharp, because of that F. */
     hall: {
       chord: [98, 146.83, 246.94, 392, 493.88],
@@ -82,6 +84,15 @@ export function breathUnder(pane: number, beat: number): number {
   )
 }
 
+/** The awning at Hakaniemi snaps once a lap, as the market takes a breath, and every bar while its cord holds it open. */
+const SNAPS = { alone: LAP, pulled: 4 }
+const snapEvery = (pulled: boolean) => (pulled ? SNAPS.pulled : SNAPS.alone)
+
+export const snapsAt = (beat: number, pulled: boolean) => inLap(beat) % snapEvery(pulled) < 1e-3
+
+/** How far the snap still has the awning pushed out, 0 to 1. */
+export const flickAt = (beat: number, pulled: boolean) => Math.exp(-2.5 * (inLap(beat) % snapEvery(pulled)))
+
 /** Whether a beat that comes round once a lap went by between two moments. */
 export const passed = (beat: number, from: number, to: number) =>
   Math.floor((to - beat) / LAP) > Math.floor((from - beat) / LAP)
@@ -94,7 +105,7 @@ const EARSHOT = 7
  * nothing; the change is in the walk up to it and away from it.
  */
 export function mixFor(here: PlaceName, doorways: { to: PlaceName; distance: number }[]): Record<PlaceName, number> {
-  const mix: Record<PlaceName, number> = { sornainen: 0, hall: 0 }
+  const mix: Record<PlaceName, number> = { sornainen: 0, hakaniemi: 0, hall: 0 }
   let nearest = 1
   for (const { to, distance } of doorways) {
     if (to === here) continue

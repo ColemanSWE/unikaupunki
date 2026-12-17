@@ -51,6 +51,10 @@ interface Mover {
   /** Whole turns about axis. */
   roll: number
   axis: Vector3
+  /** How far it swings round as the awning opens, in radians. */
+  fan: number
+  /** How tall it is with the disc at the bottom, as a share of its full height. */
+  fold: number
 }
 
 /** A sheet of glass on a hinge, along its own X, with its free edge toward -Z. Shut when flat. */
@@ -65,12 +69,20 @@ export interface Pane {
 const PANE_OPEN = 0.19
 const HINGE = new Vector3(1, 0, 0)
 
+/** How far the awning's cord comes down, in metres, and how much further than open a snap of the cloth takes it. */
+const CORD_PULL = 0.4
+const FLICK = 0.04
+
 /** What's being played, for drawing it. */
 export interface Played {
   /** The disc's place in its travel, 0 at the bottom and 1 at the top. It's the same disc in every place. */
   disc: number
   /** How far open each pane is. 1 is open; a train's air can push it a little further. */
   panes: number[]
+  /** How far open the awning is, 0 to 1, how far down its cord is, and how much of a snap is left in the cloth. */
+  awning: number
+  cord: number
+  flick: number
   /** Brightness of the light band, 0 for none. */
   band: number
   /** Seconds, for the water. */
@@ -96,6 +108,9 @@ export class Place {
   readonly start: Pose
   readonly uprightStart: Pose
   readonly panes: Pane[] = []
+  /** The awning's cord, with its handle at the group's origin. */
+  readonly cord?: Group
+  private readonly cordRest = new Vector3()
   readonly sun: DirectionalLight
   readonly cube: CubeCamera
   private readonly movers: Mover[] = []
@@ -116,6 +131,7 @@ export class Place {
       disc: [],
       mover: [],
       pane: [],
+      cord: [],
       train: [],
       line: [],
       portal: [],
@@ -203,16 +219,23 @@ export class Place {
       const { rise, bob, every, phase, spin, roll } = userData
       const sway = (userData.sway * Math.PI) / 180
       const axis = fromBlender([Math.cos(userData.axis), Math.sin(userData.axis), 0])
-      this.movers.push({ group, rest, rise, bob, every, phase, spin, sway, roll, axis })
+      const fan = ((userData.fan ?? 0) * Math.PI) / 180
+      this.movers.push({ group, rest, rise, bob, every, phase, spin, sway, roll, axis, fan, fold: userData.fold ?? 1 })
       // Shadows are only redrawn when the disc moves. What moves on the beat leaves a resting one on the ground, and
       // would slide through its own.
       if (!userData.casts) for (const mesh of group.children) mesh.castShadow = false
-      if (bob || spin || sway || roll) for (const mesh of group.children) mesh.receiveShadow = false
+      if (bob || spin || sway || roll || fan) for (const mesh of group.children) mesh.receiveShadow = false
     }
     for (const { group, rest, turned, userData } of gather(byRole.pane, 'pane')) {
       group.position.copy(rest)
       this.panes[userData.pane] = { group, shut: turned, width: userData.width, depth: userData.depth }
       for (const mesh of group.children) mesh.castShadow = mesh.receiveShadow = false
+    }
+    for (const { group, rest } of gather(byRole.cord, 'role')) {
+      this.cord = group
+      this.cordRest.copy(rest)
+      for (const mesh of group.children) mesh.castShadow = false
+      this.scene.add(group)
     }
     if (byRole.line[0]) this.line = new Line(byRole.line[0].userData as LineSpec)
     for (const { group, userData } of gather(byRole.train, 'car')) {
@@ -270,14 +293,16 @@ export class Place {
     this.uprightStart = poseAt(byRole.start.find((o) => o.userData.portrait) ?? start)
   }
 
-  setPlayed({ disc, panes, band, time, beat }: Played): void {
-    for (const { group, rest, rise, bob, every, phase, spin, sway, roll, axis } of this.movers) {
+  setPlayed({ disc, panes, awning, cord, flick, band, time, beat }: Played): void {
+    for (const { group, rest, rise, bob, every, phase, spin, sway, roll, axis, fan, fold } of this.movers) {
       const turn = 2 * Math.PI * (beat / every + phase)
       group.position.copy(rest)
       group.position.y += rise * disc + bob * Math.sin(turn)
       if (sway || roll) group.quaternion.setFromAxisAngle(axis, sway * Math.sin(turn) + roll * turn)
-      else group.rotation.y = turn * spin
+      else group.rotation.y = turn * spin + fan * (awning + FLICK * flick)
+      group.scale.y = fold + (1 - fold) * disc
     }
+    this.cord?.position.copy(this.cordRest).setY(this.cordRest.y - CORD_PULL * cord)
     this.panes.forEach(({ group, shut }, i) => {
       group.quaternion.setFromAxisAngle(HINGE, PANE_OPEN * panes[i]).premultiply(shut)
     })

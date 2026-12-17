@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, cutoffFor, mixFor } from './score'
+import { chordLevelFor, cutoffFor, flickAt, LAP, mixFor, snapsAt } from './score'
 
 describe('BeatClock', () => {
   it('converts both ways from a late start', () => {
@@ -58,5 +58,21 @@ describe('walking between places', () => {
       const { sornainen, hall } = mixFor('sornainen', [{ to: 'hall', distance }, { to: 'hall', distance: 20 }])
       expect(sornainen ** 2 + hall ** 2).toBeCloseTo(1)
     }
+  })
+})
+
+describe('the awning', () => {
+  const snaps = (pulled: boolean) => Array.from({ length: 2 * LAP }, (_, step) => step / 2).filter((beat) => snapsAt(beat, pulled))
+
+  it('snaps once a lap by itself, and every bar while its cord is pulled', () => {
+    expect(snaps(false)).toEqual([0])
+    expect(snaps(true)).toEqual([0, 4, 8, 12, 16, 20, 24, 28])
+  })
+
+  it('shows the snap just as it sounds', () => {
+    expect(flickAt(3 * LAP, false)).toBeCloseTo(1)
+    expect(flickAt(8, true)).toBeCloseTo(1)
+    expect(flickAt(8, false)).toBeLessThan(0.01)
+    expect(flickAt(7.9, true)).toBeLessThan(0.01)
   })
 })

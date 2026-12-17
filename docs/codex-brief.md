@@ -13,7 +13,7 @@ the dream brief, the dream brief wins.
 | 6: retire the disc | Kept, for now: it opens the yellow house (dream brief, 2) |
 | 7: the coffee stand, no *Torille!*, no tram | Kept to. The stand isn't built, but its cup is on the horizon |
 | 7: no lettering but the station's | Overtaken: the owner asked for more to show where you are, so there's one shop, Z-market, and small street names in WordArt |
-| 8: the stairs go straight to Hakaniemi, the passage back to this square | Next (dream brief, 3 and 4) |
+| 8: the stairs go straight to Hakaniemi, the passage back to this square | The stairs do. The passage is open (dream brief, 4) |
 | 1, 2, 8: ordinary buildings, real trees, streets that seem to go on | Overtaken |
 | 9: the arrival | Moved. An upright phone gets its own, further back and turned to the M, with the A pane lifting in view |
 | UI study: the ticket, the radio, the loading wire, the saucer, the hints, the focus corners | Done (`src/ui/`). The ticket's top edge is off the screen, and on a phone the full one comes up from the bottom |

@@ -74,6 +74,21 @@
       "sunSize": 0.9995,
       "distanceHaze": { "dist": 500, "amount": 0.75 }
     },
+    "marketMorning": {
+      "zenith": [0.004, 0.06, 0.36],
+      "horizon": [0.1, 0.34, 0.7],
+      "haze": [1.0, 0.62, 0.4],
+      "cloud": [1.0, 0.86, 0.82],
+      "cloudShade": [0.2, 0.28, 0.62],
+      "cover": 0.36,
+      "cloudScale": 0.16,
+      "stretch": 2.6,
+      "hazeBand": 14.0,
+      "sunDir": [-0.8, -0.42, 0.3],
+      "sunCol": [1.0, 0.88, 0.72],
+      "sunSize": 0.9995,
+      "distanceHaze": { "dist": 500, "amount": 0.75 }
+    },
     "coldNight": {
       "zenith": [0.004, 0.01, 0.08],
       "horizon": [0.04, 0.12, 0.42],

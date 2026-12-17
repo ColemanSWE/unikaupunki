@@ -12,9 +12,10 @@ export interface PlaceSpec {
 
 export const ROOMS: PlaceSpec[] = [
   { name: 'sornainen', url: 'scenes/rooms/sornainen.glb', sky: 'kurvi', names: ['Sörnäinen', 'Sörnäs'], label: 'On the square above Sörnäinen metro station' },
-  // A placeholder, until the next real location is built (blender/rooms.py).
+  // A placeholder, until the yellow house's passage has a place of its own (blender/rooms.py).
   { name: 'hall', url: 'scenes/rooms/hall.glb', sky: 'coldNight', names: ['Pylvässali', 'Pelarsalen'], label: 'In a pillared hall above the clouds' },
+  { name: 'hakaniemi', url: 'scenes/rooms/hakaniemi.glb', sky: 'marketMorning', names: ['Hakaniemi', 'Hagnäs'], label: 'On a landing above the water at Hakaniemi market' },
 ]
 
 /** Where the piece starts, and what Reset goes back to. */
-export const AUTHORED = { disc: 0.3, panes: [false, false, false, false] }
+export const AUTHORED = { disc: 0.3, panes: [false, false, false, false], pulled: false }

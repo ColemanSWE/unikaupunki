@@ -1,11 +1,9 @@
-"""The placeholder hall: where Sörnäinen's doorways lead until the next real location is built.
+"""The placeholder hall: where the yellow house's passage leads until that has a place of its own.
 
   blender -b --python-exit-code 1 --python blender/rooms.py -- [--samples 64] [--only glb,refs] [--save]
 
-It stands above the clouds. The station's stairs come out on its floor, and the arch at its far end leads back up
-to the square, on the level, so going down and walking on brings you back where you started.
+It stands above the clouds. Its one arch leads back to the square.
 """
-import math
 import os
 import sys
 
@@ -26,7 +24,6 @@ def hall():
     for n, (x, y) in enumerate((((-half, half), (-13, -11.5)), ((-half, half), (11.5, 13)),
                                 ((-13, -11.5), (-11.5, 11.5)), ((11.5, 13), (-11.5, 11.5)))):
         p.box(f"beam_{n}", "greyGranite", x, y, (6.5, 7.4))
-    p.portal("stairs", -6.5, -7.0, 0, math.pi)
     p.portal("arch", 6.5, 7.5, 0, 0)
     p.add_disc(0, 0, 0)
     p.start = p.empty("start", "start", (0, -10, 0), 0)

@@ -3,6 +3,12 @@ import type { Intent } from './player'
 const TURN_PER_PIXEL = 0.0042
 /** With the mouse captured, when it has the whole desk to move on. */
 export const MOUSE_TURN = 0.0022
+/**
+ * Chromium on Windows now and then reports one great leap that the mouse never made. A hand speeds up over several
+ * events, so a leap this many pixels long, and this many times the move before it, isn't one.
+ */
+const LEAP = 200
+const LEAP_TIMES = 8
 const TURN_SPEED = 1.9
 const STICK_REACH = 46
 /** A touch that lands here, left of the middle and below the top third, is for walking. */
@@ -38,6 +44,7 @@ export class Controls {
   private stickPointer: number | undefined
   private look: { pointer: number; x: number; y: number } | undefined
   private captured = false
+  private lastMove = 0
   private turned = 0
   private tilted = 0
 
@@ -65,6 +72,7 @@ export class Controls {
   /** Whether the browser has given us the mouse (pointer lock). */
   capture(on: boolean): void {
     this.captured = on
+    this.lastMove = 0
     this.look = undefined
   }
 
@@ -80,6 +88,10 @@ export class Controls {
 
   pointermove(e: PointerEvent): void {
     if (this.captured && e.pointerType === 'mouse') {
+      const move = Math.hypot(e.movementX, e.movementY)
+      const leapt = move > LEAP && move > LEAP_TIMES * this.lastMove
+      this.lastMove = move // even after a leap, so that a real flick only ever loses its first event
+      if (leapt) return
       // Your head follows the mouse: right is right, and up is up.
       this.turned -= e.movementX * MOUSE_TURN
       this.tilted -= e.movementY * MOUSE_TURN

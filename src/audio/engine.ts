@@ -1,5 +1,5 @@
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, crossingsAt, cutoffFor, INVITED, PANES, SCORE, type Part, type PlaceName } from './score'
+import { chordLevelFor, crossingsAt, cutoffFor, INVITED, PANES, SCORE, snapsAt, type Part, type PlaceName } from './score'
 
 const LEVEL = 0.8
 /** Squared, so the slider's steps sound even instead of crowding at the quiet end. */
@@ -32,8 +32,10 @@ export class AudioEngine {
   private readonly bellSteps: StepScheduler
   /** For the panes. Tapping one sounds close and dry; a train ringing it goes through the room. */
   private readonly taps = this.ctx.createGain()
+  private readonly noise = this.whiteNoise(1)
   private open: boolean[] = PANES.map(() => false)
   private inviting = false
+  private pulled = false
   private volume: number
   private muted = true
   private readonly timer: ReturnType<typeof setInterval>
@@ -66,7 +68,7 @@ export class AudioEngine {
       part.chord.forEach((hz, i) => this.addVoice(hz, i, filter))
       return { part, level, filter, chord }
     }
-    this.stems = { sornainen: stem('sornainen'), hall: stem('hall') }
+    this.stems = { sornainen: stem('sornainen'), hakaniemi: stem('hakaniemi'), hall: stem('hall') }
 
     this.timer = setInterval(() => this.schedule(), TICK_MS)
     document.addEventListener('visibilitychange', this.onVisibility)
@@ -101,6 +103,16 @@ export class AudioEngine {
   setPanes(open: boolean[], inviting: boolean): void {
     this.open = [...open]
     this.inviting = inviting
+  }
+
+  /** The awning's cord: pulled, it snaps on every bar. */
+  setPulled(pulled: boolean): void {
+    this.pulled = pulled
+  }
+
+  /** The awning opening or closing under your hand. */
+  snap(): void {
+    this.playCanvas(this.ctx.currentTime, 0.16, this.stems.hakaniemi.level)
   }
 
   /** What a pane sounds like under a finger. */
@@ -143,6 +155,7 @@ export class AudioEngine {
         const hz = part.bells[step % part.bells.length]
         if (hz) this.playBell(hz, time, level)
       }
+      if (snapsAt(step / 2, this.pulled)) this.playCanvas(time, 0.2, this.stems.hakaniemi.level)
       for (const { pane, carriage, loudness } of crossingsAt(step / 2)) {
         if (!this.open[pane] && !(this.inviting && pane === INVITED && carriage === 0)) continue
         this.playPorcelain(PANES[pane].hz, time, 0.075 * loudness, this.stems.sornainen.level)
@@ -176,6 +189,22 @@ export class AudioEngine {
       osc.connect(env).connect(to)
       osc.start(time)
       osc.stop(time + decay * 8)
+    }
+  }
+
+  /** Heavy cloth pulled tight: a crack of noise, with a soft thump under it. */
+  private playCanvas(time: number, peak: number, to: AudioNode): void {
+    const { ctx } = this
+    for (const [type, frequency, share, decay] of [['bandpass', 1900, 1, 0.035], ['lowpass', 260, 1.6, 0.09]] as const) {
+      const noise = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true })
+      const tone = new BiquadFilterNode(ctx, { type, frequency, Q: 0.8 })
+      const env = new GainNode(ctx, { gain: 0 })
+      env.gain.setValueAtTime(0, time)
+      env.gain.linearRampToValueAtTime(peak * share, time + 0.003)
+      env.gain.setTargetAtTime(0, time + 0.003, decay)
+      noise.connect(tone).connect(env).connect(to)
+      noise.start(time, Math.random() * 0.5)
+      noise.stop(time + decay * 8)
     }
   }
 
@@ -220,6 +249,14 @@ export class AudioEngine {
       osc.start()
     }
     level.connect(to)
+  }
+
+  private whiteNoise(seconds: number): AudioBuffer {
+    const { sampleRate } = this.ctx
+    const buffer = new AudioBuffer({ length: Math.floor(seconds * sampleRate), sampleRate })
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    return buffer
   }
 
   /** A plain hall made from decaying noise. */

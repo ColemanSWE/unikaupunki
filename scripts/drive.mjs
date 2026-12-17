@@ -5,7 +5,8 @@
  *
  * In the installed Chrome: loading, and a file that doesn't arrive; sound and its volume; looking round with
  * the mouse captured; grabbing the disc at its prompt, and moving it by looking, by the arrow keys and by its slider; the glass
- * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the whole walk across the square, down the stairs, through the hall and back by the passage; the picture
+ * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the walk across the square and down the stairs to Hakaniemi, its awning, and back up; through the house's passage to the hall
+ * and back; the picture
  * just before and just after every threshold; people wandering everywhere at random, who mustn't fall or get stuck;
  * and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
  */
@@ -143,7 +144,8 @@ async function face(page, x, y, z) {
 async function move(page, right, down) {
   mouse.x += right
   mouse.y += down
-  await page.mouse.move(mouse.x, mouse.y, { steps: 5 })
+  // In steps a hand could make: one great leap would be taken for the browser's mistake.
+  await page.mouse.move(mouse.x, mouse.y, { steps: Math.max(5, Math.ceil(Math.hypot(right, down) / 100)) })
   await page.waitForTimeout(150)
 }
 
@@ -199,7 +201,9 @@ try {
   const prompt = (text) => page.locator('p', { has: page.locator('kbd') }).filter({ hasText: text })
   await page.getByText('Click to look round').waitFor()
   await capture(page)
-  assert.deepEqual(await where(page), arrival, "taking the mouse doesn't turn you")
+  await page.evaluate(() => document.querySelector('canvas').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', movementX: 900, bubbles: true })))
+  await page.waitForTimeout(100)
+  assert.deepEqual(await where(page), arrival, "neither taking the mouse nor a leap it never made turns you")
   await move(page, 200, 0)
   assert.ok((await where(page)).yaw < arrival.yaw - 0.3, 'moving the mouse looks round, with no button down')
   await page.keyboard.press('e')
@@ -333,9 +337,55 @@ try {
   assert.ok((await where(page)).y < -2, 'the stairs go down')
   await page.screenshot({ path: `${OUT}/drive_stairs.png` })
   await go(page, 6, -8.4)
-  assert.equal((await where(page)).place, 1, 'the stairs lead to the hall')
-  assert.ok(Math.abs((await where(page)).y) < 0.01, 'and come out on its floor')
-  assert.match(await page.locator('[aria-live]').textContent(), /hall/, 'the new place is announced')
+  const landing = await where(page)
+  assert.equal(landing.place, 2, 'the stairs lead to Hakaniemi')
+  assert.ok(Math.abs(landing.y - 1.65) < 0.02, `and come out on its landing (${landing.y})`)
+  assert.match(await page.locator('[aria-live]').textContent(), /Hakaniemi/, 'the new place is announced')
+  await page.screenshot({ path: `${OUT}/drive_hakaniemi.png` })
+  const marketFps = await speed(page)
+  for (const [x, y] of [[1.6, 3], [1.6, 10], [1.4, 26.8]]) await go(page, x, y)
+  assert.ok(Math.abs((await where(page)).y - 0.12) < 0.02, 'the steps go down to the walk')
+  await capture(page)
+  await face(page, 2.75, 29.2, 1.62)
+  await prompt('Pull the awning open').waitFor()
+  const swung = () => page.evaluate(() => Math.max(...view.places[2].movers.map((m) => m.group.rotation.y)))
+  const folded = await swung()
+  /** The loudest high end over a few seconds. The awning is the only thing here that has much. */
+  const crackle = async (ms) => {
+    let most = -200
+    for (const until = Date.now() + ms; Date.now() < until; await page.waitForTimeout(15)) most = Math.max(most, (await listen(page)).highDb)
+    return most
+  }
+  // The awning snaps by itself once a lap; wait until that has just gone, so it can't be taken for the cord's.
+  await page.waitForFunction(() => window.beat() % 32 > 2 && window.beat() % 32 < 20, undefined, { timeout: 40_000 })
+  const still = await crackle(1500)
+  await page.keyboard.press('e')
+  const snapped = await crackle(1500)
+  assert.ok(snapped > still + 6, `the awning snaps as it opens (${still.toFixed(0)} to ${snapped.toFixed(0)} dB)`)
+  assert.ok((await swung()) > folded + 1, 'and swings wide')
+  await prompt('Let the awning go').waitFor()
+  await page.screenshot({ path: `${OUT}/drive_awning.png` })
+  const bars = await crackle(4500)
+  assert.ok(bars > still + 6, `and goes on snapping every bar (${bars.toFixed(0)} dB)`)
+  await page.getByRole('button', { name: 'Hold the awning open' }).press('Enter')
+  await prompt('Pull the awning open').waitFor()
+  await free(page)
+  await go(page, 1.4, 25)
+  await go(page, 5, 24.5)
+  assert.ok(Math.abs((await where(page)).y) < 0.02, 'you can wade in under the awning')
+  for (const [x, y] of [[1.4, 24.5], [1.6, 10], [1.6, 3], [0, 2.5], [0, -1]]) await go(page, x, y)
+  assert.equal((await where(page)).place, 0, 'the same frame leads back to Sörnäinen')
+  await go(page, -12, -8.4)
+  assert.ok((await where(page)).y > -0.1, 'and up the stairs')
+
+  // The yellow house's passage, to the hall and back.
+  const [ax, ay, nx, ny] = await page.evaluate(() => {
+    const { matrix: { elements: e }, normal } = player.portals.find((q) => q.pair === 'arch' && q.place === 0)
+    return [e[12], -e[14], normal.x, -normal.z]
+  })
+  for (const [x, y] of [[-12, -3], [-6, 3], [-5, 14], [ax + 4 * nx, ay + 4 * ny], [ax - nx, ay - ny]]) await go(page, x, y)
+  assert.equal((await where(page)).place, 1, 'the passage leads to the hall')
+  assert.match(await page.locator('[aria-live]').textContent(), /hall/, 'which is announced')
   await page.screenshot({ path: `${OUT}/drive_hall.png` })
   const hallFps = await speed(page)
   await go(page, 6.5, 3)
@@ -415,15 +465,19 @@ try {
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const still = { forward: 0, right: 0, hurry: false }
     const ahead = { forward: 1, right: 0, hurry: true }
-    const lows = [0, 0], highs = [0, 0], visits = [0, 0], stuck = []
+    const lows = [0, 0, 9], highs = [0, 0, 0], visits = [0, 0, 0], stuck = []
     const reach = { x: [0, 0], z: [0, 0] }
+    const market = { x: [0, 0], z: [0, 0] }
     const from = { place: player.place, feet: player.feet.clone(), yaw: player.yaw }
     // Some start at the far ends, which nobody wandering from the square would get to.
     const ends = { 24: [-45, 49], 30: [-90, -26], 36: [48, -60], 42: [110, -13] }
     let end
-    for (let person = 0; person < 48; person++) {
-      end = ends[person] ?? end
-      player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 1, feet: from.feet.clone().set(0, 0, 8), yaw: 0 })
+    for (let person = 0; person < 72; person++) {
+      end = person < 48 ? (ends[person] ?? end) : undefined
+      // The last of them start at Hakaniemi: on the landing, at the far end of the walk, and under the awning.
+      const there = [[3, 1.65, 3], [0, 0.12, 50], [6, 0, 28]][person % 3]
+      if (person >= 48) player.putAt({ place: 2, feet: from.feet.clone().set(there[0], there[1], -there[2]), yaw: 0 })
+      else player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 1, feet: from.feet.clone().set(0, 0, 8), yaw: 0 })
       player.yaw = random() * 7
       for (let leg = 0; leg < 60; leg++) {
         player.walk(0.5 + random() * 3, ahead)
@@ -432,7 +486,8 @@ try {
         visits[place]++
         lows[place] = Math.min(lows[place], feet.y)
         highs[place] = Math.max(highs[place], feet.y)
-        if (!place) for (const k of ['x', 'z']) reach[k] = [Math.min(reach[k][0], feet[k]), Math.max(reach[k][1], feet[k])]
+        const been = [reach, , market][place]
+        if (been) for (const k of ['x', 'z']) been[k] = [Math.min(been[k][0], feet[k]), Math.max(been[k][1], feet[k])]
         // From here, at least one way out.
         const here = { place, feet: feet.clone(), yaw: player.yaw }
         let best = 0
@@ -447,14 +502,15 @@ try {
       }
     }
     player.putAt(from)
-    return { lows, highs, visits, stuck, reach }
+    return { lows, highs, visits, stuck, reach, market }
   })
   console.log(`     wanderers: ${JSON.stringify(wander)}`)
   assert.deepEqual(wander.stuck, [], 'nobody gets stuck')
-  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.1, 'nobody falls')
-  assert.ok(Math.max(...wander.highs) < 0.1, 'or climbs onto anything')
+  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.1 && wander.lows[2] > -0.01, 'nobody falls')
+  assert.ok(Math.max(...wander.highs.slice(0, 2)) < 0.1 && wander.highs[2] < 1.7, 'or climbs onto anything')
   assert.ok(wander.visits.every((n) => n > 100), 'they got about')
   assert.ok(wander.reach.x[0] < -110 && wander.reach.x[1] > 120 && wander.reach.z[1] > 100, 'to the ends of the streets')
+  assert.ok(wander.market.z[0] < -54 && wander.market.x[1] > 9, 'and all over Hakaniemi')
 
   await steady.context().close()
 
@@ -485,7 +541,7 @@ try {
 
   assert.deepEqual([...new Set(problems)], [], 'nothing in the console')
   console.log(`ok   high band ${closed.highDb.toFixed(0)} to ${opened.highDb.toFixed(0)} dB, peak ${opened.peak.toFixed(2)}`)
-  console.log(`     unlimited fps on this machine: square ${squareFps}, hall ${hallFps}, phone-sized ${phoneFps}`)
+  console.log(`     unlimited fps on this machine: square ${squareFps}, Hakaniemi ${marketFps}, hall ${hallFps}, phone-sized ${phoneFps}`)
 } finally {
   await browser.close()
   await server.close()

@@ -5,7 +5,7 @@
 The settings come from `scripts/bryce_look.py` in the absolution-engine repo, which was calibrated on 2026-12-09
 against frames from the real Bryce 3D 3.0. `bigSky`, `aero` and the water are its values. The granites follow the
 stone recipes in its `era_materials.py`, recoloured. `whiteNight` (peach horizon into deep blue, for this
-project's first lighting test), `coldNight`, the granites, the floor, the orange and the chrome are first guesses, and meant to be tuned by eye.
+project's first lighting test), `marketMorning` (Hakaniemi's blue into peach), `coldNight`, the granites, the floor, the orange and the chrome are first guesses, and meant to be tuned by eye.
 
 What makes it Bryce and not modern Blender:
 
@@ -39,7 +39,8 @@ materials in Blender too. Image textures aren't carried across yet: add that wit
 | | Mean difference, of 255 | Pixels more than 24 out |
 | --- | --- | --- |
 | Sörnäinen | 7.1 to 7.3 | 9.7 to 10.4% |
-| Hall | 2.7 to 2.9 | 1.7 to 1.8% |
+| Hakaniemi (2026-12-17) | 5.6 to 7.2 | 9.4 to 14.0% |
+| Hall | 2.6 to 2.8 | 1.7 to 1.8% |
 
 Walls, floor, sky and shadows on the square match as closely as the hall does. The rest of the difference is in two
 kinds of place, both known and neither obvious without the reference beside it:
@@ -73,6 +74,8 @@ Set in Blender (`mover` and `train` in `blender/place.py`), moved in the browser
 
 - **Movers** rise with the disc, bob, turn, roll, or sway. What does any of those on the beat leaves a resting shadow, because shadows are only
   redrawn when the disc moves.
+- **At Hakaniemi**, some movers swing round their pole as the awning opens (`fan`) or stretch up with the disc (`fold`). The
+  awning opens with the disc, or stays open once its cord is pulled. The Cycles frames leave the cord alone.
 - **Panes** open on a hinge when they're played, in the browser only: the Cycles frames keep them shut. A passing
   carriage pushes them a little further.
 - **The train** follows a closed line, one lap in 32 beats, fast in the air and at one steady speed under the

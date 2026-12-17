@@ -48,12 +48,16 @@ const BAND_STEP = 0.08
 /** How close you have to be to take hold of the disc, from its middle, and of a pane, from its edge. In metres. */
 const DISC_REACH = 4
 const PANE_REACH = 2.5
+const CORD_REACH = 3
 /** How far off the middle of the view they can be, as a share of its height. The disc's lets you face it without aiming. */
 const DISC_AIM = 0.18
 const PANE_AIM = 0.04
+const CORD_AIM = 0.16
+/** The handle's size, with a little room round it, in metres. */
+const HANDLE = 0.2
 
-/** Something that can be played: the disc, or a pane by number. */
-export type Playable = 'disc' | number
+/** Something that can be played: the disc, the awning's cord, or a pane by number. */
+export type Playable = 'disc' | 'cord' | number
 
 /** How far along loading is once every file is here, and once every place is built. The rest is the shaders. */
 const DOWNLOADED = 0.6
@@ -105,8 +109,8 @@ export class View {
   private readonly paint = doorMaterials()
   /** Sees nothing, so drawing with it only makes the shadows. */
   private readonly blind = new PerspectiveCamera(1, 1, 0.001, 0.002)
-  /** Where the disc was when each place's shadows and the disc's reflections were last drawn, and the band then. */
-  private readonly drawn: { shadows: number; mirrored: number; band: number; shadowsNext: boolean }[]
+  /** How things stood when each place's shadows and the disc's reflections were last drawn, and the band then. */
+  private readonly drawn: { shadows: string; mirrored: string; band: number; shadowsNext: boolean }[]
   private size = { width: 1, height: 1, ratio: 1 }
   /** For tests: fill every doorway with flat colour, as the Cycles frames do. */
   flatPortals = false
@@ -115,7 +119,7 @@ export class View {
     this.renderer = renderer
     this.places = places
     this.portals = linkPortals(places.flatMap((p) => p.portals))
-    this.drawn = places.map(() => ({ shadows: NaN, mirrored: NaN, band: NaN, shadowsNext: true }))
+    this.drawn = places.map(() => ({ shadows: '', mirrored: '', band: NaN, shadowsNext: true }))
     this.blind.position.y = 1e5
     this.blind.updateMatrixWorld()
     renderer.shadowMap.enabled = true
@@ -194,7 +198,7 @@ export class View {
 
   render(player: Player, played: Played): void {
     const { renderer, camera } = this
-    const { disc, band } = played
+    const { disc, awning, band } = played
     camera.position.copy(player.eye)
     camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ')
     camera.updateMatrixWorld()
@@ -202,7 +206,7 @@ export class View {
     for (const place of this.places) place.setPlayed(played)
     const sight = this.lookFrom(this.places[player.place], camera, NOWHERE, new Vector4(-1, -1, 1, 1), 0)
     const sights = [sight, ...sight.doors.flatMap((d) => d.beyond ?? [])]
-    for (const place of new Set(sights.map((s) => s.place))) this.drawSurroundings(place, disc, band)
+    for (const place of new Set(sights.map((s) => s.place))) this.drawSurroundings(place, `${disc} ${place.cord ? awning : 0}`, band)
     sights.slice(0, this.reflections.length).forEach((s, i) => this.drawReflection(s, this.reflections[i], i === 0))
 
     renderer.setRenderTarget(null)
@@ -216,6 +220,8 @@ export class View {
     const { width, height } = this.size
     const [x, y] = [width / 2, height / 2]
     if (this.discInReach(player) && this.isOnDisc(player, x, y, height * DISC_AIM)) return 'disc'
+    const { cord } = this.places[player.place]
+    if (cord && Math.hypot(cord.position.x - player.eye.x, cord.position.z - player.eye.z) < CORD_REACH && this.isOnCord(player, x, y, height * CORD_AIM)) return 'cord'
     const near = this.places[player.place].panes.map(({ group, width, depth }) => {
       const p = group.worldToLocal(player.feet.clone())
       return Math.hypot(Math.max(Math.abs(p.x) - width / 2, 0), Math.max(p.z, -depth - p.z, 0)) < PANE_REACH
@@ -321,6 +327,33 @@ export class View {
     return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
   }
 
+  /** Whether a point in the window is on the cord's handle, or within slack of it. */
+  isOnCord(player: Player, x: number, y: number, slack: number): boolean {
+    const rect = this.cordRect(player)
+    if (!rect) return false
+    if (x < rect.left - slack || x > rect.right + slack || y < rect.top - slack || y > rect.bottom + slack) return false
+    // Not through a wall or a doorway.
+    const place = this.places[player.place]
+    const { ray } = this.raycaster
+    ray.set(this.camera.position.clone(), place.cord!.position.clone().sub(this.camera.position).normalize())
+    const distance = place.cord!.position.distanceTo(ray.origin)
+    const wall = place.colliders.rayIntersect(ray)
+    if (wall && wall.distance < distance - HANDLE) return false
+    return !this.portals.some((p) => p.place === player.place && blocks(p, ray.origin, ray.direction, distance))
+  }
+
+  /** The cord's handle in the window, or nothing if it's behind you. */
+  cordRect(player: Player): Rect | undefined {
+    const { cord } = this.places[player.place]
+    if (!cord) return
+    const side = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).multiplyScalar(HANDLE)
+    const at = this.toWindow(cord.position.clone())
+    const edge = this.toWindow(cord.position.clone().add(side))
+    if (!at || !edge) return
+    const r = Math.hypot(edge.x - at.x, edge.y - at.y)
+    return { left: at.x - r, top: at.y - r, right: at.x + r, bottom: at.y + r }
+  }
+
   /** How far the disc's whole travel is on screen, in CSS pixels, so a drag keeps it under the pointer. */
   travelPixels(player: Player): number {
     const { disc, travel } = this.places[player.place]
@@ -385,22 +418,22 @@ export class View {
   }
 
   /**
-   * The disc's shadow and what it mirrors, when it has moved or the light on things has changed. While it moves they
+   * The shadows and what the disc mirrors, when it or the awning has moved, or the light on things has changed. Meanwhile they
    * take turns, a frame each: both together took longer than everything else in the picture.
    */
-  private drawSurroundings(place: Place, disc: number, band: number): void {
+  private drawSurroundings(place: Place, stands: string, band: number): void {
     const { renderer } = this
     const last = this.drawn[this.places.indexOf(place)]
-    const first = Number.isNaN(last.shadows)
-    const behind = disc !== last.mirrored || Math.abs(band - last.band) >= BAND_STEP
-    const shadows = disc !== last.shadows && (last.shadowsNext || !behind)
+    const first = last.shadows === ''
+    const behind = stands !== last.mirrored || Math.abs(band - last.band) >= BAND_STEP
+    const shadows = stands !== last.shadows && (last.shadowsNext || !behind)
     if (!shadows && !behind) return
     renderer.clippingPlanes = [NOWHERE, NOWHERE]
     if (shadows) {
       place.sun.shadow.needsUpdate = true
       renderer.setRenderTarget(this.shadowPass)
       renderer.render(place.scene, this.blind)
-      Object.assign(last, { shadows: disc, shadowsNext: false })
+      Object.assign(last, { shadows: stands, shadowsNext: false })
       if (!first) return
     }
     this.setReflecting(place, true)
@@ -417,7 +450,7 @@ export class View {
     renderer.autoClear = false
     place.disc.visible = true
     this.setReflecting(place, false)
-    Object.assign(last, { mirrored: disc, band, shadowsNext: true })
+    Object.assign(last, { mirrored: stands, band, shadowsNext: true })
   }
 
   /** What the water or the floor shows: the place from the camera's mirror image, under the surface. */

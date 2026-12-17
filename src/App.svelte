@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { AudioEngine } from './audio/engine'
-  import { breathUnder, INVITED, mixFor, PANES, passed, SCORE } from './audio/score'
+  import { breathUnder, flickAt, INVITED, mixFor, PANES, passed, SCORE } from './audio/score'
   import { Controls, type Stick as StickState } from './scene/controls'
   import { STILL_BEAT } from './scene/line'
   import { Player } from './scene/player'
@@ -15,13 +15,14 @@
   import Stick from './ui/Stick.svelte'
   import Ticket from './ui/Ticket.svelte'
 
-  // For scripts/ and for trying things: ?disc=0.5, ?panes=0101, ?place=hall, ?still (no motion, no band, no UI), ?flat
+  // For scripts/ and for trying things: ?disc=0.5, ?panes=0101, ?pulled, ?place=hall, ?still (no motion, no band, no UI), ?flat
   // (doorways filled with plain colour, as in the Cycles frames).
   const params = new URLSearchParams(location.search)
   const still = params.has('still')
   const authored = {
     disc: params.has('disc') ? Number(params.get('disc')) : AUTHORED.disc,
     panes: AUTHORED.panes.map((open, i) => (params.has('panes') ? params.get('panes')![i] === '1' : open)),
+    pulled: params.has('pulled') || AUTHORED.pulled,
   }
   const startPlace = Math.max(ROOMS.findIndex((r) => r.name === params.get('place')), 0)
 
@@ -38,7 +39,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)')
 
   /** The one set of scene values. The picture and the sound both read it, and Reset restores it. */
-  const values = $state({ disc: authored.disc, panes: [...authored.panes] })
+  const values = $state({ disc: authored.disc, panes: [...authored.panes], pulled: authored.pulled })
   /** Until a pane has moved, the next train lifts one by itself. */
   let inviting = $state(!still && !params.has('panes'))
 
@@ -97,6 +98,7 @@
     held = undefined
     values.disc = authored.disc
     values.panes = [...authored.panes]
+    values.pulled = authored.pulled
     inviting = !params.has('panes')
     if (inviting && calm.matches) lift()
     if (view) player?.putAt(arrival(view))
@@ -109,6 +111,12 @@
   function lift() {
     values.panes[INVITED] = true
     inviting = false
+  }
+
+  /** The awning's cord. It holds the awning open, and the next pull lets it follow the disc again. */
+  function pull() {
+    values.pulled = !values.pulled
+    audio?.snap()
   }
 
   function toggle(pane: number) {
@@ -146,6 +154,7 @@
     }
     audio ??= new AudioEngine(values.disc, mix(), beat, volume)
     audio.setPanes(values.panes, inviting)
+    audio.setPulled(values.pulled)
     sound = 'on'
     await audio.play()
   }
@@ -162,6 +171,7 @@
   const prompt = $derived.by(() => {
     if (held !== undefined) return { text: 'Let go', note: 'Look up or down to move it' }
     if (aimed === 'disc') return { text: 'Grab the disc' }
+    if (aimed === 'cord') return { text: values.pulled ? 'Let the awning go' : 'Pull the awning open' }
     if (aimed !== undefined) return { text: values.panes[aimed] ? 'Close the glass' : 'Open the glass' }
   })
 
@@ -171,7 +181,8 @@
     else if (aimed === 'disc') {
       held = values.disc - view!.gazeOnDisc(player!)
       found.disc = true
-    } else if (aimed !== undefined) toggle(aimed)
+    } else if (aimed === 'cord') pull()
+    else if (aimed !== undefined) toggle(aimed)
   }
 
   const clamp = (n: number) => Math.min(Math.max(n, 0), 1)
@@ -181,12 +192,30 @@
     held = values.disc - view!.gazeOnDisc(player!)
   }
 
+  /**
+   * Asks for the mouse's own movement where there is such a thing. The usual kind can leap about on Windows. Not under
+   * scripts/drive.mjs: its hidden browser would feel the real mouse of whoever is at the computer.
+   */
+  async function takeMouse() {
+    try {
+      await canvas.requestPointerLock?.({ unadjustedMovement: !params.has('drive') })
+    } catch (error) {
+      if ((error as DOMException).name !== 'NotSupportedError') return // too soon after Esc; the next click will do
+      await Promise.resolve(canvas.requestPointerLock()).catch(() => {})
+    }
+  }
+
   function oncapture() {
     captured = document.pointerLockElement === canvas
     controls.capture(captured)
     if (captured) found.look = true
     else held = undefined
   }
+
+  $effect(() => {
+    const { pulled } = values
+    audio?.setPulled(pulled)
+  })
 
   function onpointerdown(e: PointerEvent) {
     if (captured) {
@@ -198,7 +227,7 @@
     if (e.pointerType === 'mouse') {
       // Where the browser won't give us the mouse, and just after Esc, when Chrome won't, dragging still looks round.
       controls.pointerdown(e)
-      if (view) Promise.resolve(canvas.requestPointerLock?.()).catch(() => {})
+      if (view) void takeMouse()
       return
     }
     if (!grab && view && player && view.isOnDisc(player, e.clientX, e.clientY, FINGER_SLACK)) {
@@ -229,6 +258,7 @@
     if (Math.hypot(e.clientX - x, e.clientY - y) > TAP_PIXELS || performance.now() - at > TAP_MS) return
     const pane = view.paneAt(player, x, y, FINGER_SLACK)
     if (pane !== undefined) toggle(pane)
+    else if (view.isOnCord(player, x, y, FINGER_SLACK)) pull()
   }
 
   /** E plays what you're facing, M is the sound, and 1 to 4 play the panes from anywhere. */
@@ -254,7 +284,7 @@
     let last = 0
     let time = 0
     if (still || calm.matches) beat = Number(params.get('beat') ?? STILL_BEAT)
-    const shown = { disc: values.disc, panes: values.panes.map(Number), band: still ? 0 : BAND_REST }
+    const shown = { disc: values.disc, panes: values.panes.map(Number), awning: values.pulled ? 1 : values.disc, cord: Number(values.pulled), band: still ? 0 : BAND_REST }
     if (inviting && calm.matches) lift()
 
     const resize = () => view?.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, 2))
@@ -290,16 +320,21 @@
           const to = Number(open)
           shown.panes[i] += (to - shown.panes[i]) * (calm.matches ? 1 : 1 - Math.exp(-dt * 16))
         })
+        // Cloth is slower than chrome.
+        const cloth = calm.matches ? 1 : 1 - Math.exp(-dt * 7)
+        shown.awning += ((values.pulled ? 1 : shown.disc) - shown.awning) * cloth
+        if (Math.abs((values.pulled ? 1 : shown.disc) - shown.awning) < 1e-3) shown.awning = values.pulled ? 1 : shown.disc
+        shown.cord += (Number(values.pulled) - shown.cord) * cloth
         const pulse = sound === 'on' && !calm.matches ? 0.22 * Math.exp(-(beat % 2) * 1.6) : 0
         const rest = BAND_REST + (grab || held !== undefined || focused === 'disc' ? 0.3 : 0)
         shown.band += (rest + pulse - shown.band) * (1 - Math.exp(-dt * 14))
       }
       const panes = still || calm.matches ? shown.panes : shown.panes.map((open, i) => open * (1 + 0.5 * breathUnder(i, beat)))
-      view!.render(player!, { ...shown, panes, time, beat })
+      view!.render(player!, { ...shown, panes, flick: still || calm.matches ? 0 : flickAt(beat, values.pulled), time, beat })
       ticket?.follow(beat)
       aimed = touch || still ? undefined : view!.inReach(player!)
       const marked = grab || held !== undefined ? 'disc' : (focused ?? aimed)
-      ring = marked === undefined ? undefined : marked === 'disc' ? view!.discRect(player!) : view!.paneRect(player!, marked)
+      ring = marked === undefined ? undefined : marked === 'disc' ? view!.discRect(player!) : marked === 'cord' ? view!.cordRect(player!) : view!.paneRect(player!, marked)
       document.documentElement.dataset.ready = 'true'
     }
 
@@ -308,7 +343,7 @@
         if (gone) return city.dispose()
         city.flatPortals = params.has('flat')
         player = new Player(city.places.map((p) => p.colliders), city.portals, arrival(city))
-        if (import.meta.env.DEV || params.has('drive')) Object.assign(window, { player, view: city })
+        if (import.meta.env.DEV || params.has('drive')) Object.assign(window, { player, view: city, beat: () => beat })
         view = city
         resize()
         last = performance.now()
@@ -401,6 +436,15 @@
       onfocus={(e) => (focused = e.currentTarget.matches(':focus-visible') ? 'disc' : undefined)}
       onblur={() => (focused = undefined)}
     />
+    {#if view?.places[place].cord}
+      <button
+        class="disc"
+        aria-pressed={values.pulled}
+        onclick={pull}
+        onfocus={(e) => (focused = e.currentTarget.matches(':focus-visible') ? 'cord' : undefined)}
+        onblur={() => (focused = undefined)}>Hold the awning open</button
+      >
+    {/if}
   {/if}
 </main>
 
