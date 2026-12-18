@@ -10,7 +10,7 @@
  * Senaatintori, laps of its steps, the jetty to its market and the Old Market Hall, and back up; through the house's passage to the
  * gatehouse at the north end and back; the picture
  * just before and just after every threshold; people wandering everywhere at random, who mustn't fall or get stuck;
- * and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
+ * HSL's arrivals, one tram sent by hand; and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
  */
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -19,6 +19,9 @@ import { preview } from 'vite'
 
 const OUT = 'blender/out/rooms'
 const URL = 'http://localhost:4180/'
+// HSL's real vehicles would come and go at random and upset what's measured. The routes still answer; arrivals are
+// sent by hand below.
+process.env.TRANSIT = 'off'
 const server = await preview({ preview: { port: 4180, strictPort: true }, logLevel: 'error' })
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -60,6 +63,13 @@ const listen = (page) =>
     bins.forEach((db, i) => i * hz > 1500 && (high += 10 ** (db / 10)))
     return { peak: Math.max(...wave.map(Math.abs)), highDb: 10 * Math.log10(high + 1e-20) }
   })
+
+/** The loudest high end over a while, in dB. */
+async function crackle(page, ms) {
+  let most = -200
+  for (const until = Date.now() + ms; Date.now() < until; await page.waitForTimeout(15)) most = Math.max(most, (await listen(page)).highDb)
+  return most
+}
 
 async function open(options, query = '?drive') {
   const page = await (await browser.newContext(options)).newPage()
@@ -204,6 +214,16 @@ try {
   await page.waitForTimeout(1800)
   const closed = await listen(page)
   assert.ok(closed.peak > 0.02, 'sound plays')
+
+  // HSL's arrivals: the stream is open once there's sound, and a tram at Sörnäinen is heard there. The square is quiet
+  // in the high end between the train's last carriage and its next lap.
+  const transit = await (await fetch(URL + 'api/transit')).json()
+  assert.ok(!transit.live && transit.listeners === 1, `the page listens for arrivals (${JSON.stringify(transit)})`)
+  await page.waitForFunction(() => window.beat() % 32 > 14 && window.beat() % 32 < 26, undefined, { timeout: 40_000 })
+  const hush = await crackle(page, 1000)
+  await page.evaluate(() => window.arrive({ place: 'sornainen', mode: 'tram', route: '7', at: Date.now() }))
+  const gong = await crackle(page, 1800)
+  assert.ok(gong > hush + 6, `a tram arriving rings its gong (${hush.toFixed(0)} to ${gong.toFixed(0)} dB)`)
 
   // Looking round.
   const prompt = (text) => page.locator('p', { has: page.locator('kbd') }).filter({ hasText: text })
@@ -358,22 +378,16 @@ try {
   await prompt('Pull the awning open').waitFor()
   const swung = () => page.evaluate(() => Math.max(...view.places[1].movers.map((m) => m.group.rotation.y)))
   const folded = await swung()
-  /** The loudest high end over a few seconds. The awning is the only thing here that has much. */
-  const crackle = async (ms) => {
-    let most = -200
-    for (const until = Date.now() + ms; Date.now() < until; await page.waitForTimeout(15)) most = Math.max(most, (await listen(page)).highDb)
-    return most
-  }
   // The awning snaps by itself once a lap; wait until that has just gone, so it can't be taken for the cord's.
   await page.waitForFunction(() => window.beat() % 32 > 2 && window.beat() % 32 < 20, undefined, { timeout: 40_000 })
-  const still = await crackle(1500)
+  const still = await crackle(page, 1500)
   await page.keyboard.press('e')
-  const snapped = await crackle(1500)
+  const snapped = await crackle(page, 1500)
   assert.ok(snapped > still + 6, `the awning snaps as it opens (${still.toFixed(0)} to ${snapped.toFixed(0)} dB)`)
   assert.ok((await swung()) > folded + 1, 'and swings wide')
   await prompt('Let the awning go').waitFor()
   await page.screenshot({ path: `${OUT}/drive_awning.png` })
-  const bars = await crackle(4500)
+  const bars = await crackle(page, 4500)
   assert.ok(bars > still + 6, `and goes on snapping every bar (${bars.toFixed(0)} dB)`)
   await page.getByRole('button', { name: 'Hold the awning open' }).press('Enter')
   await prompt('Pull the awning open').waitFor()

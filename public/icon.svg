@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The arrival view in small: Sörnäinen's sky (kurvi in look/bryce.json, in sRGB), a level sea, and the chrome disc. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2b95"/>
+      <stop offset="0.7" stop-color="#7c61c5"/>
+      <stop offset="1" stop-color="#ffcead"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3488"/>
+      <stop offset="1" stop-color="#0a0f3c"/>
+    </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7ff"/>
+      <stop offset="0.42" stop-color="#7d8fd6"/>
+      <stop offset="0.5" stop-color="#ffd9bd"/>
+      <stop offset="0.53" stop-color="#2b2462"/>
+      <stop offset="1" stop-color="#9c8fc8"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="40" fill="url(#sky)"/>
+    <rect y="40" width="64" height="24" fill="url(#sea)"/>
+    <ellipse cx="44" cy="49" rx="20" ry="2.6" fill="#05081f" opacity="0.7"/>
+    <circle cx="32" cy="27" r="15" fill="url(#chrome)"/>
+    <ellipse cx="26.5" cy="20" rx="4.5" ry="2.6" fill="#fff" opacity="0.75"/>
+  </g>
+</svg>

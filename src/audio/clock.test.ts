@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, cutoffFor, flickAt, LAP, marketAt, mixFor, PANES, snapsAt } from './score'
+import { arrivalBeat, chordLevelFor, cutoffFor, flickAt, LAP, marketAt, mixFor, PANES, snapsAt, TRANSIT } from './score'
 
 describe('BeatClock', () => {
   it('converts both ways from a late start', () => {
@@ -99,5 +99,23 @@ describe('the market at Hakaniemi', () => {
   it('leaves F to the fourth pane', () => {
     const f = PANES[3].hz
     for (const disc of [0.2, 0.6, 1]) for (const m of lap(disc)) for (const hz of m.trays) expect(Math.abs(Math.log2(hz / f) % 1)).toBeGreaterThan(0.05)
+  })
+})
+
+describe('the city\'s vehicles, heard arriving', () => {
+  it('come in on the next whole beat', () => {
+    expect(arrivalBeat(12.2, undefined)).toBe(13)
+    expect(arrivalBeat(13, undefined)).toBe(13)
+  })
+
+  it('are heard at most once a bar, of each kind in each place', () => {
+    expect(arrivalBeat(14.5, 13)).toBeUndefined()
+    expect(arrivalBeat(16.1, 13)).toBe(17)
+  })
+
+  it('leave F to the fourth pane', () => {
+    const f = PANES[3].hz
+    const notes = [TRANSIT.tram.hz, TRANSIT.metro.from, TRANSIT.metro.to, ...TRANSIT.ferry.hz]
+    for (const hz of notes) expect(Math.abs(Math.log2(hz / f) % 1)).toBeGreaterThan(0.05)
   })
 })

@@ -22,6 +22,8 @@ It's a walkable city of small places joined by impossible connections (owner, 20
 - The panes' notes and beats (`PANES` in `src/audio/score.ts`) and the train's pace (`blender/sornainen.py`) have to
   agree; `npm test` checks them against the built glTF.
 - Real shops get an invented name.
+- HSL's live arrivals (`server/`, README "Live arrivals") are optional: without the server nothing else changes, and they
+  wait for the beat like everything else. `npm run drive` keeps the server off the feed.
 - Before committing: `npm run check`, `npm test`, and after changes to the scene, UI or sound,
   `npm run build` then `npm run drive`.
 - Has to stay true: one AudioContext, built on the first gesture; the picture reads the

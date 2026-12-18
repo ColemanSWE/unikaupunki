@@ -9,6 +9,7 @@ __pycache__/
 .DS_Store
 *.log
 *.tsbuildinfo
+.vercel/
 
 # Blender backups
 *.blend1

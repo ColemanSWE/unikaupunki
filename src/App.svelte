@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { AudioEngine } from './audio/engine'
-  import { breathUnder, flickAt, INVITED, mixFor, PANES, passed, SCORE } from './audio/score'
+  import { breathUnder, flickAt, INVITED, mixFor, PANES, passed, SCORE, type Arrival } from './audio/score'
   import { Controls, type Stick as StickState } from './scene/controls'
   import { STILL_BEAT } from './scene/line'
   import { Player } from './scene/player'
@@ -14,6 +14,7 @@
   import Radio from './ui/Radio.svelte'
   import Stick from './ui/Stick.svelte'
   import Ticket from './ui/Ticket.svelte'
+  import { listenForArrivals } from './transit'
 
   // For scripts/ and for trying things: ?disc=0.5, ?panes=0101, ?pulled, ?place=hakaniemi, ?still (no motion, no band, no UI), ?flat
   // (doorways filled with plain colour, as in the Cycles frames).
@@ -70,6 +71,8 @@
   let ticketFull = $state(false)
   let stick = $state<StickState>()
   let audio: AudioEngine | undefined
+  /** Stops listening for HSL's arrivals, which only start once there's sound to hear them by. */
+  let deafen: (() => void) | undefined
   const controls = new Controls()
   controls.onstick = (s) => (stick = s)
 
@@ -153,6 +156,7 @@
       return
     }
     audio ??= new AudioEngine(values.disc, mix(), beat, volume)
+    deafen ??= listenForArrivals(({ place, mode }) => audio?.arrive(place, mode))
     audio.setPanes(values.panes, inviting)
     audio.setPulled(values.pulled)
     sound = 'on'
@@ -343,7 +347,7 @@
         if (gone) return city.dispose()
         city.flatPortals = params.has('flat')
         player = new Player(city.places.map((p) => p.colliders), city.portals, arrival(city))
-        if (import.meta.env.DEV || params.has('drive')) Object.assign(window, { player, view: city, beat: () => beat })
+        if (import.meta.env.DEV || params.has('drive')) Object.assign(window, { player, view: city, beat: () => beat, arrive: (a: Arrival) => audio?.arrive(a.place, a.mode) })
         view = city
         resize()
         last = performance.now()
@@ -368,6 +372,7 @@
       removeEventListener('blur', blur)
       document.removeEventListener('pointerlockchange', oncapture)
       view?.dispose()
+      deafen?.()
       audio?.dispose()
     }
   })

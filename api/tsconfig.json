@@ -1,0 +1,16 @@
+{
+  // What Vercel compiles the functions with. The sources import each other with .ts, as Node needs to run them
+  // directly (npm run serve); this turns those into .js in what Vercel builds. Types are checked by tsconfig.node.json.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["*.ts", "../server/*.ts"],
+  "exclude": ["../server/*.test.ts"]
+}

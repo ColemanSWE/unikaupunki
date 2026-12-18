@@ -1,5 +1,19 @@
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, crossingsAt, cutoffFor, INVITED, marketAt, PANES, SCORE, snapsAt, type Part, type PlaceName } from './score'
+import {
+  arrivalBeat,
+  chordLevelFor,
+  crossingsAt,
+  cutoffFor,
+  INVITED,
+  marketAt,
+  PANES,
+  SCORE,
+  snapsAt,
+  TRANSIT,
+  type Mode,
+  type Part,
+  type PlaceName,
+} from './score'
 
 const LEVEL = 0.8
 /** Squared, so the slider's steps sound even instead of crowding at the quiet end. */
@@ -39,6 +53,8 @@ export class AudioEngine {
   private disc: number
   private volume: number
   private muted = true
+  /** The beat each kind of vehicle was last heard on, in each place. */
+  private readonly heard = new Map<string, number>()
   private readonly timer: ReturnType<typeof setInterval>
 
   /** beat is where the picture has got to, so that the sound joins it there. volume is 0 to 1. */
@@ -123,6 +139,30 @@ export class AudioEngine {
     this.playPorcelain(PANES[pane].hz, this.ctx.currentTime, 0.1, this.taps)
   }
 
+  /**
+   * A real vehicle has arrived in a place: it's heard there on the next beat, through that place's share of the mix, so
+   * only from there or near a doorway into it. Nothing is kept for later while the sound is off.
+   */
+  arrive(place: PlaceName, mode: Mode): void {
+    if (this.muted || this.ctx.state !== 'running') return
+    const key = `${place} ${mode}`
+    const beat = arrivalBeat(this.clock.beatAt(this.ctx.currentTime + LOOKAHEAD), this.heard.get(key))
+    if (beat === undefined) return
+    this.heard.set(key, beat)
+    const time = this.clock.timeOf(beat)
+    const to = this.stems[place].level
+    const beats = (n: number) => (n * 60) / SCORE.bpm
+    if (mode === 'tram') {
+      for (let i = 0; i < TRANSIT.tram.strikes; i++) this.playGong(TRANSIT.tram.hz, time + beats(i / 2), to)
+    } else if (mode === 'metro') {
+      this.playMotor(TRANSIT.metro.from, TRANSIT.metro.to, time, beats(TRANSIT.metro.beats), to)
+    } else if (mode === 'ferry') {
+      this.playHorn(TRANSIT.ferry.hz, time, beats(TRANSIT.ferry.beats), to)
+    } else {
+      this.playSigh(time, beats(TRANSIT.bus.beats), to)
+    }
+  }
+
   setMix(mix: Record<PlaceName, number>): void {
     this.taps.gain.setTargetAtTime(mix.sornainen, this.ctx.currentTime, MIX_FADE)
     for (const name of Object.keys(mix) as PlaceName[]) {
@@ -183,6 +223,73 @@ export class AudioEngine {
       osc.start(time)
       osc.stop(time + decay * 7)
     }
+  }
+
+  /** A tram's gong under the driver's foot: a bright, uneven ring that hangs a while. */
+  private playGong(hz: number, time: number, to: AudioNode): void {
+    for (const [ratio, peak, decay] of [[1, 0.06, 0.55], [2.76, 0.03, 0.22], [5.4, 0.012, 0.08]]) {
+      const osc = new OscillatorNode(this.ctx, { frequency: hz * ratio })
+      const env = new GainNode(this.ctx, { gain: 0 })
+      env.gain.setValueAtTime(0, time)
+      env.gain.linearRampToValueAtTime(peak, time + 0.002)
+      env.gain.setTargetAtTime(0, time + 0.002, decay)
+      osc.connect(env).connect(to)
+      osc.start(time)
+      osc.stop(time + decay * 8)
+    }
+  }
+
+  /** A metro's motor pulling away: a soft whine that climbs as it gathers speed, then goes off into the tunnel. */
+  private playMotor(from: number, to: number, time: number, length: number, out: AudioNode): void {
+    const { ctx } = this
+    const soft = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: to * 4, Q: 1.5 })
+    const env = new GainNode(ctx, { gain: 0 })
+    env.gain.setValueAtTime(0, time)
+    env.gain.linearRampToValueAtTime(0.045, time + length * 0.6)
+    env.gain.setTargetAtTime(0, time + length, length * 0.4)
+    soft.connect(env).connect(out)
+    for (const [ratio, detune] of [[1, -4], [2, 5]]) {
+      const osc = new OscillatorNode(ctx, { type: 'sawtooth', frequency: from * ratio, detune })
+      osc.frequency.setValueAtTime(from * ratio, time)
+      osc.frequency.exponentialRampToValueAtTime(to * ratio, time + length)
+      osc.connect(soft)
+      osc.start(time)
+      osc.stop(time + length * 3.5)
+    }
+  }
+
+  /** A ship's horn a long way off: two reedy notes, slow to start and slow to go. */
+  private playHorn(notes: number[], time: number, length: number, to: AudioNode): void {
+    const { ctx } = this
+    const soft = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 650, Q: 0.7 })
+    const env = new GainNode(ctx, { gain: 0 })
+    env.gain.setValueAtTime(0, time)
+    env.gain.linearRampToValueAtTime(0.05, time + 0.25)
+    env.gain.setValueAtTime(0.05, time + length)
+    env.gain.setTargetAtTime(0, time + length, 0.35)
+    soft.connect(env).connect(to)
+    for (const hz of notes) {
+      const osc = new OscillatorNode(ctx, { type: 'sawtooth', frequency: hz, detune: hz > 200 ? 3 : -3 })
+      osc.connect(soft)
+      osc.start(time)
+      osc.stop(time + length + 2.5)
+    }
+  }
+
+  /** A bus kneeling at the kerb: air let out, falling as it goes. */
+  private playSigh(time: number, length: number, to: AudioNode): void {
+    const { ctx } = this
+    const noise = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true })
+    const tone = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2400, Q: 0.9 })
+    tone.frequency.setValueAtTime(2400, time)
+    tone.frequency.exponentialRampToValueAtTime(500, time + length)
+    const env = new GainNode(ctx, { gain: 0 })
+    env.gain.setValueAtTime(0, time)
+    env.gain.linearRampToValueAtTime(0.07, time + 0.03)
+    env.gain.setTargetAtTime(0, time + 0.03, length * 0.35)
+    noise.connect(tone).connect(env).connect(to)
+    noise.start(time, Math.random() * 0.5)
+    noise.stop(time + length * 2.5)
   }
 
   /** A tap on a cup: a few thin partials, none of them in tune with each other, the high ones gone at once. */

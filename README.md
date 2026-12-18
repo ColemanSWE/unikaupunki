@@ -30,6 +30,8 @@ the right one looks; drag the disc and tap the glass.
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Static site in `dist/`, with relative paths, so it runs from any folder |
+| `npm run serve` | After a build: the site and its live arrivals together, on port 8787 (`PORT=` to move it) |
+| `npm run icons` | Draws `public/icon.svg` at the sizes browsers and phones want. Needs Chrome. The PNGs are committed |
 | `npm run check`, `npm test` | Types, unit tests |
 | `npm run city` | Downloads the city's building outlines round Sörnäinen to `blender/data/`. Needed once, before `npm run sornainen` |
 | `npm run sornainen` | Rebuilds the square in headless Blender: glTF and reference frames. Needs `blender` on the PATH |
@@ -44,6 +46,30 @@ On Windows, if `blender` isn't on the PATH:
 Address options: `?place=hakaniemi` or `?place=senaatintori` starts there, `?disc=0.5` sets the disc, `?panes=0110` the glass, `?pulled` the awning, `?flat` fills doorways with plain colour,
 `?still` stops motion and hides the controls, and `&beat=20` picks the moment (the train's lap is 32 beats).
 
+## Live arrivals
+
+The trams and the people went with the city, but you can still hear HSL's real vehicles arrive, when they really do,
+at the real stops each place was taken from: a tram's gong at Hakaniemi, a bus kneeling in Sörnäinen, the metro pulling
+out under the square, the Suomenlinna ferry's horn off Kauppatori. Each comes in on the next beat, in key, through that
+place's part of the mix, so you hear it there or near a doorway into it. Nothing on screen says so.
+
+`server/` keeps one connection to [HSL's realtime feed](https://digitransit.fi/en/developers/apis/5-realtime-api/vehicle-positions/)
+(MQTT, no key) for everyone, and sends the page each arrival as a server-sent event on `api/arrivals`; `api/transit`
+says whether it's connected and lists the last few. `npm run dev` and `npm run preview` serve both, and so does
+`npm run serve`. The page only starts listening once the sound is on. A static copy with no server just doesn't hear
+them; to point one at a server elsewhere, build with `VITE_TRANSIT_URL=https://…/api/arrivals`. `TRANSIT=off` keeps a
+server off the feed: `npm run drive` does, and sends a tram by hand.
+
+**On Vercel** the site is the static build and `api/arrivals.ts` is a function (`vercel.json`). A function can't stay
+open for good, so each stream ends itself just before its 300 seconds are up and the browser comes back a second later;
+the streams one instance serves at once share its connection to HSL. It runs in Stockholm (`arn1`), near HSL and the
+visitors. There's no `api/transit` there. Vercel compiles the function with `api/tsconfig.json`, which turns the
+`.ts` imports Node needs into `.js`. Link previews take the production domain from Vercel; elsewhere set `SITE_URL`.
+
+Trams and buses report arriving at a stop themselves. The metro and the ferries only send positions, so they're heard
+leaving: when the stop a vehicle is heading for changes, it has just left the one before. The stops are listed in
+`STOPS` in `server/hfp.ts`, by HSL's numbers, which were found by listening to the feed round each place.
+
 ## Layout
 
 - `look/bryce.json` - the Bryce settings. Cycles and the browser both read this one file.
@@ -52,6 +78,9 @@ Address options: `?place=hakaniemi` or `?place=senaatintori` starts there, `?dis
 - `src/look/` - the same sky and materials in GLSL. `src/scene/` - places, doorways, walking, controls
   and drawing it all.
 - `src/audio/` - the beat clock, scheduler, voices and the mix between places. `score.ts` is the placeholder music.
+- `server/` - the live arrivals: `hfp.ts` reads HSL's feed, `feed.ts` shares it, `main.ts` serves the build with it.
+  `api/arrivals.ts` is the same on Vercel, and `src/transit.ts` is the page's end.
+- `public/icon.svg` - the icon, the arrival view in small; `site.webmanifest` and the PNGs come with it.
 - `docs/bryce-look.md` - where the settings came from and how closely the two match. `docs/portals.md` - how the
   impossible connections work. `docs/scene-studies.md` - the location studies.
 

@@ -126,6 +126,42 @@ export function marketAt(beat: number, disc: number): { trays: number[]; page: b
   }
 }
 
+/** The kinds of HSL vehicle that can be heard arriving. */
+export type Mode = 'tram' | 'bus' | 'metro' | 'ferry'
+
+/** A real vehicle at a real stop in one of the places, as the server tells it (server/hfp.ts). */
+export interface Arrival {
+  place: PlaceName
+  mode: Mode
+  /** The line, as on its sign: 9, 55, M2. */
+  route: string
+  /** When it got there, in milliseconds since 1970. */
+  at: number
+}
+
+/**
+ * The trams and the people went with the rest of the city (docs/dream-brief.md, 5), but you can still hear the city's
+ * real vehicles come and go, when they really do, at the stops each place was taken from. None of them is an F.
+ */
+export const TRANSIT = {
+  /** A tram's foot gong, struck twice, half a beat apart. */
+  tram: { hz: 587.33, strikes: 2 },
+  /** A metro pulling out of the station: its motor climbs from A to E over two beats. */
+  metro: { from: 110, to: 164.81, beats: 2 },
+  /** The Suomenlinna ferry's horn, D and A together, held for three beats. */
+  ferry: { hz: [146.83, 220], beats: 3 },
+  /** A bus kneeling at the kerb has no note, only a sigh of air. */
+  bus: { beats: 1 },
+  /** The same kind of vehicle in the same place is heard at most once a bar, so a busy stop doesn't chatter. */
+  gap: 4,
+}
+
+/** The beat an arrival is heard on: the next whole one from here. None if the last of its kind was too recent. */
+export function arrivalBeat(beat: number, last: number | undefined): number | undefined {
+  const on = Math.ceil(beat - 1e-6)
+  return last !== undefined && on - last < TRANSIT.gap ? undefined : on
+}
+
 /** Whether a beat that comes round once a lap went by between two moments. */
 export const passed = (beat: number, from: number, to: number) =>
   Math.floor((to - beat) / LAP) > Math.floor((from - beat) / LAP)
