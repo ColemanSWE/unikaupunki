@@ -13,6 +13,11 @@ of the steps again, going down. Looking down from the top you see the steps star
 What the disc does: the sea stands up higher either side of the steps, the cathedral's domes lift off and float, and the
 emperor turns round to watch the steps.
 
+A jetty from the foot of the steps goes out over the water to Kauppatori, the market square. Its stalls are moored
+along the quay on rafts, and the disc sends them drifting out to sea. Havis Amanda has left her fountain to the sea
+lions and swims round the harbour once a lap; the big wheel turns once a lap; Uspenski stands on its rock across the
+water. The Old Market Hall is small outside and five times as long inside.
+
 A tram shelter on the terrace leads to Hakaniemi, to the end of its walk.
 
 Axes: Y runs up the steps, towards the cathedral. Z 0 is the sea.
@@ -200,6 +205,168 @@ for side in (-1, 1):
           [(3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
 
 
+# ---- down to the water: a jetty to Kauppatori, the market square ------------------------------------
+QUAY = 0.12                  # the jetty's and the market's height, one low step up from the sea
+JETTY = (9.5, 14.5)          # from the foot of the steps, out over the sea
+MARKET = (0.0, 70.0, -95.0, -40.0)
+mx0, mx1, my0, my1 = MARKET
+plank("static", "greyGranite", sum(JETTY) / 2, (FOOT + my1) / 2, JETTY[1] - JETTY[0], FOOT - my1, -1, QUAY)
+plank("static", "paleGranite", (mx0 + mx1) / 2, (my0 + my1) / 2, mx1 - mx0, my1 - my0, -1, QUAY)
+for x0, x1, y0, y1 in ((mx0, mx1, my0 - 0.25, my0), (mx0, mx1, my1, my1 + 0.25), (mx0 - 0.25, mx0, my0, my1), (mx1, mx1 + 0.25, my0, my1)):
+    if y1 > my1 and x0 < JETTY[1] and x1 > JETTY[0]:
+        for a, b in ((x0, JETTY[0]), (JETTY[1], x1)):   # the kerb, open where the jetty comes in
+            plank("decor", "greyGranite", (a + b) / 2, (y0 + y1) / 2, b - a, y1 - y0, -0.6, QUAY + 0.06)
+    else:
+        plank("decor", "greyGranite", (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, -0.6, QUAY + 0.06)
+
+
+def lamp(x, y, z, side=1.0):
+    rod("decor", "darkMetal", (x, y, z), (x, y, z + 4.2), 0.06)
+    ball("decor", "lampLight", x, y, z + 4.45, 0.3, n=16)
+
+
+for y in (-6.0, -18.0, -30.0):
+    for x in JETTY:
+        lamp(x - 0.2 * (1 if x > 12 else -1), y, QUAY)
+for x, y in ((8, -45), (30, -45), (52, -45), (66, -60), (66, -80), (40, -92)):
+    lamp(x, y, QUAY)
+
+# The stalls, orange tents on rafts, moored along the quay. Raising the disc sends them drifting out to sea.
+for i in range(9):
+    x = 6.0 + 7.5 * i
+    stall = p.mover(f"stall{i}", pivot=(x, my0 - 3.2, 0), slide=((x - 36.0) * 0.7, -24.0 - 11.0 * (i % 3)),
+                    hinge=(i * 37) % 50 - 25.0)
+    plank(stall, "coffee", x, my0 - 3.2, 5.0, 4.0, -0.35, 0.18, base=True)                 # the raft
+    plank(stall, "railWhite", x, my0 - 1.9, 3.8, 0.9, 0.18, 1.15, base=True)               # the counter, facing the quay
+    for dx in (-1.9, 1.9):
+        for dy in (-1.4, 1.4):
+            rod(stall, "darkMetal", (x + dx, my0 - 3.2 + dy, 0.18), (x + dx, my0 - 3.2 + dy, 2.5), 0.04)
+    prism(stall, "metroYellow", [(x - 2.4, my0 - 5.4), (x + 2.4, my0 - 5.4), (x + 2.4, my0 - 1.0), (x - 2.4, my0 - 1.0)], 2.4, 3.7,
+          top=[(x - 0.2, my0 - 3.4), (x + 0.2, my0 - 3.4), (x + 0.2, my0 - 3.0), (x - 0.2, my0 - 3.0)])
+    p.add(stall, "metroYellow", [(x - 2.4, my0 - 1.0, 2.4), (x + 2.4, my0 - 1.0, 2.4), (x + 2.4, my0 - 5.4, 2.4), (x - 2.4, my0 - 5.4, 2.4)], [(0, 1, 2, 3)])
+    for k, (dx, colour) in enumerate(((-1.0, "trainOrange"), (0.0, "mint"), (1.0, "candyPink"))):   # what's for sale
+        ball(stall, colour, x + dx, my0 - 1.9, 1.32, 0.18 + 0.03 * k, n=12)
+
+# Havis Amanda has left her fountain. The sea lions are still there, round the empty top, and she swims round the
+# harbour once a lap.
+FOUNTAIN = (40.0, -62.0)
+fx, fy = FOUNTAIN
+lathe("static", "paleGranite", fx, fy, [(4.6, QUAY), (4.6, 0.85), (4.2, 0.85), (4.2, 0.5)], n=48)
+p.add("decor", "poolWater", [(fx + 4.2 * math.cos(a * math.pi / 24), fy + 4.2 * math.sin(a * math.pi / 24), 0.5) for a in range(48)], [tuple(range(48))])
+cylinder("static", "redGranite", fx, fy, 1.2, 0.5, 2.6, n=24)
+cylinder("decor", "redGranite", fx, fy, 0.75, 2.6, 4.6, n=24, r1=0.55)
+lathe("decor", "copper", fx, fy, [(0.9, 4.6), (1.0, 4.75), (0.5, 4.85)], n=24)   # the seaweed she stood on
+for k in range(4):
+    a = math.pi / 4 + k * math.pi / 2
+    lx, ly = fx + 1.75 * math.cos(a), fy + 1.75 * math.sin(a)
+    ball("decor", "darkMetal", lx, ly, 0.95, 0.5, squash=0.8, n=16)
+    ball("decor", "darkMetal", lx + 0.4 * math.cos(a), ly + 0.4 * math.sin(a), 1.45, 0.28, n=12)   # looking out
+HARBOUR, SWIM = (97.0, -64.0), 15.0
+amanda = p.mover("amanda", pivot=(*HARBOUR, 0), spin=1, casts=False)
+ax, ay = HARBOUR[0] + SWIM, HARBOUR[1]
+K = 2.5                      # far bigger than her statue, so you can see her from the quay
+for k, (dy, r, z) in enumerate(((1.45, 0.32, 0.45), (0.85, 0.42, 0.25), (0.2, 0.46, 0.12), (-0.5, 0.4, 0.05), (-1.2, 0.3, 0.0), (-1.8, 0.2, 0.0))):
+    ball(amanda, "copper", ax, ay + K * dy, K * z, K * r, squash=0.8, n=16)   # head first, round the circle
+for side in (-1, 1):
+    rod(amanda, "copper", (ax + K * side * 0.35, ay + K * 0.9, K * 0.35), (ax + K * side * 1.0, ay + K * 1.7, K * 0.6), K * 0.09)   # arms out
+plank(amanda, "copper", ax, ay - K * 2.35, K * 1.1, K * 0.5, -0.1, K * 0.08, base=True)   # the tail's fin
+
+# The big wheel at the market's far end, turning once a lap.
+WHEEL, RIM = (84.0, -30.0, 22.0), 18.0
+wx, wy, wz = WHEEL
+for side in (-1, 1):
+    plank("decor", "greyGranite", wx + side * 3.5, wy, 2.5, 22.0, -1, 0.6)
+    for end in (-1, 1):
+        rod("decor", "railWhite", (wx + side * 3.5, wy + end * 10.0, 0.6), (wx + side * 1.2, wy, wz), 0.25)
+rod("decor", "railWhite", (wx - 1.2, wy, wz), (wx + 1.2, wy, wz), 0.5)
+wheel = p.mover("wheel", pivot=WHEEL, roll=1, axis=0.0, casts=False)
+SPOKES = 24
+rim = [(wx, wy + RIM * math.cos(2 * math.pi * k / SPOKES), wz + RIM * math.sin(2 * math.pi * k / SPOKES)) for k in range(SPOKES)]
+for k, q in enumerate(rim):
+    rod(wheel, "railWhite", q, rim[(k + 1) % SPOKES], 0.18)
+    rod(wheel, "railWhite", (wx, wy, wz), q, 0.07)
+    ball(wheel, "lampLight" if k % 3 else "clothPink", q[0], q[1], q[2], 1.0, n=14)
+
+# Uspenski, across the water on its rock, red brick under gold onions.
+USPENSKI = (160.0, -45.0)
+ux, uy = USPENSKI
+for k, (dx, dy, r) in enumerate(((0, 0, 14), (-9, 6, 9), (8, -7, 10), (11, 8, 8), (-6, -9, 8))):
+    ball("decor", "darkGranite", ux + dx, uy + dy, -2.0, r, squash=0.45, n=20)
+prism("decor", "brick", [(ux - 9, uy - 6), (ux + 9, uy - 6), (ux + 9, uy + 6), (ux - 9, uy + 6)], 3.5, 18.0)
+prism("decor", "greyRoof", [(ux - 9, uy - 6), (ux + 9, uy - 6), (ux + 9, uy + 6), (ux - 9, uy + 6)], 18.0, 20.0,
+      top=[(ux - 6, uy - 3), (ux + 6, uy - 3), (ux + 6, uy + 3), (ux - 6, uy + 3)])
+
+
+def onion(x, y, z, r):
+    profile = [(r * f, z + r * h) for f, h in ((1.0, 0), (1.25, 0.5), (1.2, 1.0), (0.8, 1.6), (0.3, 2.1), (0.05, 2.5))]
+    lathe("decor", "rule", x, y, profile, n=24)
+    rod("decor", "rule", (x, y, z + 2.5 * r), (x, y, z + 3.4 * r), 0.05 * r)
+
+
+cylinder("decor", "brick", ux, uy, 3.2, 18.0, 27.0, n=24)
+onion(ux, uy, 27.0, 3.0)
+for dx, dy in ((-6, -3.5), (6, -3.5), (-6, 3.5), (6, 3.5)):
+    cylinder("decor", "brick", ux + dx, uy + dy, 1.4, 18.0, 22.0, n=16)
+    onion(ux + dx, uy + dy, 22.0, 1.3)
+cylinder("decor", "brick", ux - 12, uy, 2.2, 3.5, 26.0, n=16)   # the bell tower
+onion(ux - 12, uy, 26.0, 1.8)
+
+
+# ---- the Old Market Hall: small outside, and a long way inside ----------------------------------------
+OLD = (2.0, 16.0, -90.0, -82.0)
+ox0, ox1, oy0, oy1 = OLD
+DOOR = ((ox0 + ox1) / 2, oy1 + 0.52)
+hall = [(ox0, oy0), (ox1, oy0), (ox1, oy1), (ox0, oy1)]
+prism("static", "brick", hall, QUAY, 6.0)
+for z in (0.9, 3.4, 5.6):
+    prism("decor", "whitePlaster", outset(hall, 0.06), QUAY + z, QUAY + z + 0.3, cap=False)
+prism("decor", "greyRoof", outset(hall, 0.4), 6.0, 8.6, top=[(ox0 + 4, (oy0 + oy1) / 2 - 0.05), (ox1 - 4, (oy0 + oy1) / 2 - 0.05),
+                                                           (ox1 - 4, (oy0 + oy1) / 2 + 0.05), (ox0 + 4, (oy0 + oy1) / 2 + 0.05)])
+cloth("decor", "brick", [(DOOR[0] - 3, oy1 + 0.01, 6.0), (DOOR[0] + 3, oy1 + 0.01, 6.0), (DOOR[0], oy1 + 0.01, 8.4)], [(0, 1, 2)])   # the gable
+for a, b in zip(hall, hall[1:] + hall[:1]):
+    at = on_wall(a, b)
+    length = math.dist(a, b)
+    for u in [length * (k + 0.5) / max(1, round(length / 2.4)) for k in range(max(1, round(length / 2.4)))]:
+        if b[1] == oy1 and abs(a[0] + (b[0] - a[0]) * u / length - DOOR[0]) < 2.2:
+            continue
+        window(at, u, QUAY + 1.6, 0.9, 1.7, frame="whitePlaster", cross=0.3)
+lettering("VANHA KAUPPAHALLI", "railWhite", DOOR[0], oy1 + 0.08, QUAY + DOOR_H + FRAME + 0.45, 0.42, facing(0, 1))
+p.portal("oldhall", *DOOR, QUAY, math.pi, mat="coffee")
+
+# Inside, under the sea where nobody can see it from outside: the same width, five times as long.
+IN = (-150.0, -200.0, -40.0)
+ix, iy, iz = IN
+LONG, HALF, HIGH = 62.0, 7.0, 9.0
+plank("static", "redGranite", ix, iy - LONG / 2 + 0.75, 2 * HALF, LONG + 1.5, iz - 1, iz)
+for side in (-1, 1):
+    plank("static", "whitePlaster", ix + side * (HALF + 0.15), iy - LONG / 2 + 0.75, 0.3, LONG + 1.5, iz, iz + HIGH)
+plank("static", "whitePlaster", ix, iy - LONG - 0.15, 2 * HALF + 0.6, 0.3, iz, iz + HIGH)
+plank("static", "whitePlaster", ix, iy + 0.67, 2 * HALF + 0.6, 0.3, iz, iz + HIGH)
+plank("static", "coffee", ix, iy - LONG / 2 + 0.75, 2 * HALF + 0.6, LONG + 1.8, iz + HIGH, iz + HIGH + 0.4, base=True)
+plank("decor", "coldLight", ix, iy - LONG / 2, 2.4, LONG - 2, iz + HIGH - 0.02, iz + HIGH)   # the skylight
+p.add("decor", "lampLight", [(ix - 3.5, iy - LONG + 0.02, iz + 2), (ix + 3.5, iy - LONG + 0.02, iz + 2), (ix + 3.5, iy - LONG + 0.02, iz + 6.5),
+                             (ix, iy - LONG + 0.02, iz + 8.2), (ix - 3.5, iy - LONG + 0.02, iz + 6.5)], [(0, 1, 2, 3, 4)])   # a bright window at the end
+WARES = ["KALA", "LEIPÄ", "JUUSTO", "KAHVI", "LIHA", "MARJAT", "SIENET", "HUNAJA"]
+for k in range(8):
+    y = iy - 6.0 - 7.0 * k
+    for side in (-1, 1):
+        x = ix + side * 4.6
+        plank("static", "coffee", x, y, 2.4, 4.2, iz, iz + 1.0)
+        plank("decor", "railWhite", x, y, 2.5, 4.3, iz + 1.0, iz + 1.06)
+        plank("decor", "coffee", ix + side * 6.3, y, 0.8, 4.2, iz, iz + 3.0)                  # shelves at the back
+        for dz in (1.2, 2.1):
+            for dy in (-1.2, 0, 1.2):
+                ball("decor", ("trainOrange", "mint", "candyPink", "butterPlaster")[(k + int(dz) + int(dy + 2)) % 4], ix + side * 6.0, y + dy, iz + dz, 0.22, n=10)
+        word = WARES[(k * 2 + (side > 0)) % len(WARES)]
+        plank("decor", "railWhite", ix + side * 3.35, y, 0.08, 2.6, iz + 3.4, iz + 4.0)
+        lettering(word, "darkMetal", ix + side * 3.3, y, iz + 3.52, 0.36, facing(-side, 0))
+        ball("decor", "lampLight", ix + side * 3.6, y, iz + 5.2, 0.3, n=14)
+        rod("decor", "darkMetal", (ix + side * 3.6, y, iz + 5.5), (ix + side * 3.6, y, iz + HIGH), 0.02)
+    for side in (-1, 1):
+        plank("decor", "coffee", ix + side * (HALF - 0.2), y + 3.5, 0.4, 0.4, iz, iz + HIGH)   # pillars
+p.portal("oldhall", ix, iy, iz, 0.0, mat="coffee")
+
+
 # ---- the tram shelter, on the terrace --------------------------------------------------------
 # Turned so that whoever comes out of it looks down the steps to the sea.
 SHELTER, AWAY = (18.8, 23.6), facing(-0.8, -0.6)
@@ -218,5 +385,5 @@ for face in (-1, 1):
 p.add_disc(12.0, 22.6, TERRACE)
 
 p.start = p.empty("start", "start", (*local(0, -1.0), TERRACE), math.atan2(0.8, -0.6))
-p.start["reach"] = 70.0
+p.start["reach"] = 120.0
 p.finish("senaatintori", {"steps": "whiteNight", "tram": "marketMorning"})

@@ -27,6 +27,9 @@ the cathedral's door at the top, 18 m up and 52 m back, facing down the steps ag
 down, and through the door at the bottom you see them start again. Walk into the cathedral and you come out at the
 bottom, facing up.
 
+Down at the market square, **the Old Market Hall** is 14 m long outside. Its door opens into a hall 62 m long, built
+40 m under the sea where nothing outside can see it, and the same door leads back out.
+
 The step through a door to the same place doesn't change the music, as there's nothing to mix.
 
 In Blender, `Place.portal(pair, x, y, z, yaw)` in `blender/place.py` makes one side. Give both sides the same pair

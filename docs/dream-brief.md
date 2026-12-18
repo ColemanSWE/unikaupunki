@@ -212,6 +212,18 @@ Its part in the score is open fifths and the cathedral's bells, A, D and E a bar
 [the shelter at Hakaniemi](senaatintori/tram.jpg). The concept's sketchbook already had it as the Sea of Steps; its
 lantern bearers and choir are left for later.
 
+**Owner (2026-12-18):** Build out Senaatintori a bit more, down to the water where the market square is.
+
+**Built (2026-12-18):** a granite jetty from the foot of the steps out over the sea to Kauppatori. Its orange-tented
+stalls are moored along the quay on rafts, and raising the disc sends them drifting out to sea, turning as they go.
+Havis Amanda has left her fountain to the four sea lions and swims round the harbour once a lap, far bigger than her
+statue. The big wheel at the far end turns once a lap, and Uspenski stands on its rock across the water, red brick
+under gold onions. The Old Market Hall is 14 m long outside; its door opens into a hall 62 m long, with stalls down
+both sides under a skylight, built under the sea where nothing can see it. [the jetty](senaatintori/jetty.jpg),
+[the square](senaatintori/market.jpg), [the stalls drifting](senaatintori/drift.jpg),
+[Havis Amanda and Uspenski](senaatintori/harbour.jpg), [the Old Market Hall](senaatintori/hall.jpg),
+[inside it](senaatintori/inside.jpg), [looking back at the cathedral](senaatintori/back.jpg). No sounds of their own yet.
+
 ### 8. Pictures
 
 What should we look at? Up to ten stills from early 3D animation, CD-ROM games or album covers, with a line each on

@@ -7,7 +7,7 @@
  * the mouse captured; grabbing the disc at its prompt, and moving it by looking, by the arrow keys and by its slider; the glass
  * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the walk across the square and down the stairs to Hakaniemi, its awning, the
  * hall's drawer to its roof, laps of the Long Bridge, the book to the stall, the tram to
- * Senaatintori and laps of its steps, and back up; through the house's passage to the
+ * Senaatintori, laps of its steps, the jetty to its market and the Old Market Hall, and back up; through the house's passage to the
  * gatehouse at the north end and back; the picture
  * just before and just after every threshold; people wandering everywhere at random, who mustn't fall or get stuck;
  * and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
@@ -429,7 +429,18 @@ try {
   await page.screenshot({ path: `${OUT}/drive_steps.png` })
   await go(page, 0, 30)
   assert.ok(near(await where(page), 0, -25, -10.2), "and the cathedral's door leads to the bottom")
-  for (const [x, y] of [[0, 20.6], [14, 20.6]]) await go(page, x, y)
+  // Down the steps to the jetty and out to the market, and into the Old Market Hall, which is far longer inside.
+  for (const [x, y] of [[0, 20.6], [15, 20.6], [12, 19.5], [12, 2], [12, -38], [9, -60], [9, -79]]) await go(page, x, y)
+  assert.ok(Math.abs((await where(page)).y - 0.12) < 0.05, 'the jetty and the market are just above the sea')
+  await page.screenshot({ path: `${OUT}/drive_market.png` })
+  await go(page, 9, -86)
+  at = await where(page)
+  assert.ok(at.place === 2 && near(at, -150, -200.4, -40), `the Old Market Hall's door opens into its long inside (${JSON.stringify(at)})`)
+  await go(page, -150, -258)
+  await page.screenshot({ path: `${OUT}/drive_oldhall.png` })
+  await go(page, -150, -190)
+  assert.ok(near(await where(page), 9, -81.1, 0.12), 'and back out onto the square')
+  for (const [x, y] of [[9, -60], [12, -38], [12, 2], [12, 19.5], [15, 20.6]]) await go(page, x, y)
   await go(page, 20.4, 24.8)
   assert.ok(near(await where(page), 0, 54.8, 0.12), 'and the tram goes back to Hakaniemi')
 
@@ -489,7 +500,7 @@ try {
       return [`${p.pair}, from place ${p.place}`, p.place, e[12], e[13], e[14], Math.atan2(e[8], e[10])]
     }),
   )
-  assert.equal(doors.length, 14)
+  assert.equal(doors.length, 16)
   let worst = 0
   for (const [name, place, x, y, z, yaw] of doors) {
     // Looking 30 degrees off straight, from off the middle, so a mistake in the turn would show.
@@ -533,13 +544,14 @@ try {
     // Some start at the far ends, which nobody wandering from the square would get to.
     const ends = { 24: [-45, 49], 30: [-90, -26], 36: [48, -60], 42: [110, -13] }
     let end
-    for (let person = 0; person < 96; person++) {
+    for (let person = 0; person < 112; person++) {
       end = person < 48 ? (ends[person] ?? end) : undefined
       // The last of them start at Hakaniemi: on the landing, along the walk, under the awning, on the hall's roof, out on
       // the bridge and in the book.
       const there = [[3, 1.65, 3], [0, 0.12, 50], [6, 0, 28], [-12, 9.12, 30], [0, 0.12, 75], [-10, 0.12, 54]][person % 6]
-      // And the last of all at Senaatintori: on the terrace, behind the cathedral, at the sea, on the way down and at the bottom.
-      const steps = [[17, 7.48, 23], [-18, 7.48, 30], [0, 7.48, 58], [10, 0, 2.6], [0, -5.27, -9.8], [0, -10.2, -24]][person % 6]
+      // And the last of all at Senaatintori: on the terrace, behind the cathedral, at the sea, on the way down, at the bottom,
+      // on the jetty, about the market and in the Old Market Hall.
+      const steps = [[17, 7.48, 23], [-18, 7.48, 30], [0, 7.48, 58], [10, 0, 2.6], [0, -5.27, -9.8], [0, -10.2, -24], [12, 0.12, -20], [30, 0.12, -70], [60, 0.12, -50], [-150, -40, -230]][person % 10]
       if (person >= 72) player.putAt({ place: 2, feet: from.feet.clone().set(steps[0], steps[1], -steps[2]), yaw: 0 })
       else if (person >= 48) player.putAt({ place: 1, feet: from.feet.clone().set(there[0], there[1], -there[2]), yaw: 0 })
       else player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 0, feet: from.feet.clone().set(-2.5, 0, -40), yaw: 0 })
@@ -571,7 +583,7 @@ try {
   })
   console.log(`     wanderers: ${JSON.stringify(wander)}`)
   assert.deepEqual(wander.stuck, [], 'nobody gets stuck')
-  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.01 && wander.lows[2] > -10.25, 'nobody falls')
+  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.01 && wander.lows[2] > -40.05, 'nobody falls')
   assert.ok(wander.highs[0] < 0.1 && wander.highs[1] < 9.2 && wander.highs[2] < 7.5, 'or climbs onto anything')
   assert.ok(wander.visits.every((n) => n > 100), 'they got about')
   assert.ok(wander.reach.x[0] < -110 && wander.reach.x[1] > 120 && wander.reach.z[1] > 100, 'to the ends of the streets')

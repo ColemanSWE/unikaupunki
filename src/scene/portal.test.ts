@@ -116,10 +116,14 @@ describe("Senaatintori's steps", () => {
   const { portals, into, carried } = doorwaysInto('senaatintori')
 
   it('go down through the sea to a door that opens out of the cathedral, facing down them again', () => {
-    expect(portals).toHaveLength(2)
     for (const p of portals) expect(Math.abs(Math.sin(turnOf(p)))).toBeLessThan(1e-6)
     const up = carried(into('steps', 0, -25.5))
     expect(up.y).toBeCloseTo(7.48 + 10.2)
     expect(-up.z).toBeGreaterThan(40)
+  })
+
+  it("and the Old Market Hall's door opens into a hall five times as long, out of sight under the sea", () => {
+    expect(portals).toHaveLength(4)
+    expect(carried(into('oldhall', 9, -81.48)).y).toBeCloseTo(-40 - 0.12)
   })
 })

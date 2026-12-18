@@ -12,7 +12,9 @@ unfolds to the horizon. There the space itself is wrong: the hall's bottom drawe
 Bridge keeps bringing you round to the same stretch, and the shop printed inside the book opens out of a market stall. The yellow house's passage comes out of a gatehouse at the other end of the same square,
 past a table with the square on it at a fifty-sixth of the size. A tram shelter at the end of Hakaniemi's walk leads to
 Senaatintori, where the cathedral stands over a flooded square and its steps go on down through the sea, between walls
-of water, to a door that opens out of the cathedral at the top: they never stop going down. The sound is a placeholder. What comes next is in [docs/dream-brief.md](docs/dream-brief.md).
+of water, to a door that opens out of the cathedral at the top: they never stop going down. A jetty from the foot of
+the steps goes out to the market square, whose stalls drift out to sea as you raise the disc, while Havis Amanda swims
+round the harbour and the Old Market Hall turns out five times longer inside than out. The sound is a placeholder. What comes next is in [docs/dream-brief.md](docs/dream-brief.md).
 
 Click the picture to look round with the mouse (Esc frees it), and walk with W A S D (Shift to hurry). Up close, a prompt
 says what E or a click will do: grab the chrome disc, which then follows your gaze until you let go, or open the

@@ -43,7 +43,7 @@ difference picture shows, in its windows' reflections.
 | --- | --- | --- |
 | Sörnäinen (2026-12-18) | 7.4 to 7.5 | 11.0 to 11.9% |
 | Hakaniemi (2026-12-18) | 7.2 to 10.2 | 13.1 to 23.5% |
-| Senaatintori (2026-12-18) | 8.3 to 9.4 | 10.6 to 14.2% |
+| Senaatintori (2026-12-18, with the market) | 8.7 to 9.9 | 11.6 to 15.5% |
 
 Walls, floor, sky and shadows on the square match as closely as they did in a plain test hall, since removed (2.6 to 2.8). The rest of the difference is in two
 kinds of place, both known and neither obvious without the reference beside it:
