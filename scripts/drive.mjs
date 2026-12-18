@@ -5,7 +5,8 @@
  *
  * In the installed Chrome: loading, and a file that doesn't arrive; sound and its volume; looking round with
  * the mouse captured; grabbing the disc at its prompt, and moving it by looking, by the arrow keys and by its slider; the glass
- * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the walk across the square and down the stairs to Hakaniemi, its awning, and back up; through the house's passage to the hall
+ * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the walk across the square and down the stairs to Hakaniemi, its awning, the
+ * hall's drawer to its roof, laps of the Long Bridge, the book to the stall, and back up; through the house's passage to the hall
  * and back; the picture
  * just before and just after every threshold; people wandering everywhere at random, who mustn't fall or get stuck;
  * and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
@@ -90,15 +91,21 @@ const speed = (page) =>
       }),
   )
 
-/** Walks to somewhere by holding W and turning towards it. x and y as in Blender. Going through a doorway also ends it. */
+/**
+ * Walks to somewhere by holding W and turning towards it. x and y as in Blender. Going through a doorway also ends it,
+ * even one that leads elsewhere in the same place.
+ */
 async function go(page, x, y) {
   const { place } = await where(page)
+  await page.evaluate(() => (window.lastFeet = player.feet.clone()))
   await page.keyboard.down('w')
   try {
     await page.waitForFunction(
       ([x, z, place]) => {
         const [dx, dz] = [x - player.feet.x, z - player.feet.z]
-        if (player.place !== place || Math.hypot(dx, dz) < 0.5) return true
+        const jumped = player.feet.distanceTo(window.lastFeet) > 1.5
+        window.lastFeet.copy(player.feet)
+        if (jumped || player.place !== place || Math.hypot(dx, dz) < 0.5) return true
         player.yaw = Math.atan2(-dx, -dz)
       },
       [x, -y, place],
@@ -373,7 +380,38 @@ try {
   await go(page, 1.4, 25)
   await go(page, 5, 24.5)
   assert.ok(Math.abs((await where(page)).y) < 0.02, 'you can wade in under the awning')
-  for (const [x, y] of [[1.4, 24.5], [1.6, 10], [1.6, 3], [0, 2.5], [0, -1]]) await go(page, x, y)
+
+  // The hall's bottom drawer opens on its own roof, and the roof's pavilion leads back down.
+  const near = (at, x, y, h) => Math.hypot(at.x - x, -at.z - y) < 1.2 && Math.abs(at.y - h) < 0.05
+  for (const [x, y] of [[1.4, 24.5], [1.4, 14.5], [-12, 14.5]]) await go(page, x, y)
+  await go(page, -12, 20)
+  let at = await where(page)
+  assert.ok(at.place === 2 && near(at, -12, 24.6, 9.12), `the hall's bottom drawer opens on its roof (${JSON.stringify(at)})`)
+  await page.screenshot({ path: `${OUT}/drive_roof.png` })
+  await go(page, -12, 30)
+  await go(page, -12, 20)
+  assert.ok(near(await where(page), -12, 15.8, 0.12), 'and its pavilion leads back down to the drawer')
+
+  // Out along the Long Bridge the same stretch comes round again, either way, and the turning off its side leads back.
+  for (const [x, y] of [[-3, 14.5], [-1.5, 30], [1.5, 50], [4.6, 55], [4.6, 65.3], [1.2, 65.3]]) await go(page, x, y)
+  for (const lap of [1, 2]) {
+    await go(page, 0, 95)
+    assert.ok(near(await where(page), 0, 62.6, 0.12), `the far shelter brings you out of the near one (lap ${lap})`)
+  }
+  await page.screenshot({ path: `${OUT}/drive_bridge.png` })
+  await go(page, 0, 50)
+  assert.ok(near(await where(page), 0, 87.4, 0.12), 'and the near one out of the far one')
+  for (const [x, y] of [[0.5, 65.3], [4.6, 65.3], [4.6, 55], [1.5, 50]]) await go(page, x, y)
+
+  // The shop printed at the back of the book opens out of a stall under the awning, and back.
+  for (const [x, y] of [[0, 54], [-12, 54]]) await go(page, x, y)
+  await go(page, -16, 54)
+  assert.ok(near(await where(page), 9.6, 28.6, 0.12), "the book's printed shop comes out of the stall")
+  await page.screenshot({ path: `${OUT}/drive_stall.png` })
+  await go(page, 14, 28.6)
+  assert.ok(near(await where(page), -13.2, 54, 0.12), 'and the stall leads back into the book')
+
+  for (const [x, y] of [[0, 54], [1.4, 24.5], [1.6, 10], [1.6, 3], [0, 2.5], [0, -1]]) await go(page, x, y)
   assert.equal((await where(page)).place, 0, 'the same frame leads back to Sörnäinen')
   await go(page, -12, -8.4)
   assert.ok((await where(page)).y > -0.1, 'and up the stairs')
@@ -428,7 +466,7 @@ try {
       return [`${p.pair}, from place ${p.place}`, p.place, e[12], e[13], e[14], Math.atan2(e[8], e[10])]
     }),
   )
-  assert.equal(doors.length, 4)
+  assert.equal(doors.length, 10)
   let worst = 0
   for (const [name, place, x, y, z, yaw] of doors) {
     // Looking 30 degrees off straight, from off the middle, so a mistake in the turn would show.
@@ -474,8 +512,9 @@ try {
     let end
     for (let person = 0; person < 72; person++) {
       end = person < 48 ? (ends[person] ?? end) : undefined
-      // The last of them start at Hakaniemi: on the landing, at the far end of the walk, and under the awning.
-      const there = [[3, 1.65, 3], [0, 0.12, 50], [6, 0, 28]][person % 3]
+      // The last of them start at Hakaniemi: on the landing, along the walk, under the awning, on the hall's roof, out on
+      // the bridge and in the book.
+      const there = [[3, 1.65, 3], [0, 0.12, 50], [6, 0, 28], [-12, 9.12, 30], [0, 0.12, 75], [-10, 0.12, 54]][person % 6]
       if (person >= 48) player.putAt({ place: 2, feet: from.feet.clone().set(there[0], there[1], -there[2]), yaw: 0 })
       else player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 1, feet: from.feet.clone().set(0, 0, 8), yaw: 0 })
       player.yaw = random() * 7
@@ -507,7 +546,7 @@ try {
   console.log(`     wanderers: ${JSON.stringify(wander)}`)
   assert.deepEqual(wander.stuck, [], 'nobody gets stuck')
   assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.1 && wander.lows[2] > -0.01, 'nobody falls')
-  assert.ok(Math.max(...wander.highs.slice(0, 2)) < 0.1 && wander.highs[2] < 1.7, 'or climbs onto anything')
+  assert.ok(Math.max(...wander.highs.slice(0, 2)) < 0.1 && wander.highs[2] < 9.2, 'or climbs onto anything')
   assert.ok(wander.visits.every((n) => n > 100), 'they got about')
   assert.ok(wander.reach.x[0] < -110 && wander.reach.x[1] > 120 && wander.reach.z[1] > 100, 'to the ends of the streets')
   assert.ok(wander.market.z[0] < -54 && wander.market.x[1] > 9, 'and all over Hakaniemi')

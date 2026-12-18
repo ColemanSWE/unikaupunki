@@ -6,8 +6,10 @@ An interactive ambient album set in a Helsinki that never existed. The concept a
 **Now:** a first Sörnäinen, as a dream of itself. The square over the metro station floats level with an endless sea.
 The yellow house comes apart as you raise the disc, the metro flies a curve round it all, the supermarket is asleep,
 and Vaasankatu sways. Helsinginkatu and Hämeentie can be walked to their ends. Four panes in the glass paving open, and the train under them rings the ones you leave open. The station's stairs come out
-at a first, small Hakaniemi, where raising the disc opens the market: a striped awning that dries the cobbles under it, and
-the Circle House, which is a paper lantern. A passage in the yellow house leads to a pillared hall. The hall is a
+at Hakaniemi, where raising the disc opens the market: a striped awning that dries the cobbles under it, the Circle House
+as a paper lantern, the market hall as a fishing-tackle box, a street corner like a book, and a carpenter's rule that
+unfolds to the horizon. There the space itself is wrong: the hall's bottom drawer opens on its own roof, the Long
+Bridge keeps bringing you round to the same stretch, and the shop printed inside the book opens out of a market stall. A passage in the yellow house leads to a pillared hall. The hall is a
 placeholder, and so is the sound. What comes next is in [docs/dream-brief.md](docs/dream-brief.md).
 
 Click the picture to look round with the mouse (Esc frees it), and walk with W A S D (Shift to hurry). Up close, a prompt

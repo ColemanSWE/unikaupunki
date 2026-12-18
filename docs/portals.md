@@ -10,6 +10,17 @@ In Sörnäinen the station's stairs go down 3.4 m and come out at the top of a l
 round there and the same stairs go back up to the square. The yellow house's passage leads to the hall, on the level, and
 the hall's arch leads back.
 
+Both sides can be in the same place. Hakaniemi has three such (2026-12-18, from Codex's pass in docs/dream-brief.md, 3):
+
+- **The market hall's bottom drawer** opens on the hall's own roof, nine metres up, and the pavilion there leads back down.
+- **The Long Bridge** has a tram shelter at each end of a 26 m stretch. Walk into the far one and you come out of the
+  near one, still walking out, so the stretch comes round again; turn round and it does the same the other way. Through
+  either shelter you see the bridge go on and on. A gap in its side, passed on every lap, leads back to the market.
+- **The shop printed at the back of the book** opens out of a market stall under the awning, and the stall back into it.
+  Walk round the stall and there's only canvas.
+
+The step through a door to the same place doesn't change the music, as there's nothing to mix.
+
 In Blender, `Place.portal(pair, x, y, z, yaw)` in `blender/place.py` makes one side. Give both sides the same pair
 name. A doorway opens only from its front; from behind it's an empty frame.
 
@@ -26,7 +37,13 @@ Each doorway in sight is cut out of the picture with the stencil buffer, and the
 from where you would be standing there (`src/scene/view.ts`). Doorways seen through doorways go two deep; past that
 they're filled with the far sky's haze. Water and polished floors reflect doorways too, one deep.
 
-`npm run drive` compares the picture just before and just after each threshold. At most 0.4% of it changes, one stride apart.
+A doorway is left out when stone hides all of it: rays from the eye to nine spots on the opening all meet something you
+could walk into first (`hidden`). The far side of one is drawn through only the part of the lens that the doorway
+covers (`narrowed`), so that whatever is outside it is skipped. Reflections go to the doorways that fill the most of the
+picture, and none to one under 3% of it.
+
+`npm run drive` compares the picture just before and just after each threshold. At most 2% of it changes, one stride
+apart; most doorways are under 0.5%.
 
 ## Walking
 
@@ -51,6 +68,9 @@ and 251 and 300 in the hall.
 Making Helsinginkatu and Hämeentie walkable then cost about 7%: 114 fps against 123, old and new scene measured in turn on a
 slower day. The square is slower because so much of it moves by itself, and each moving thing is drawn
 separately. **Not tried on a real phone yet.**
+Hakaniemi's six new doorways made its arrival view draw the place 49 times a frame, at 58 fps; leaving out hidden
+doorways, drawing through a narrowed lens and fewer, plainer pieces brought it to 146, with the square at 152 and a
+phone-sized window at 497 (the Windows PC, 1600x900, 2026-12-18).
 If one struggles, in this order: lower the 2 in `resize` in `src/App.svelte`, then draw doorways one deep.
 
 What made the difference, and should stay:

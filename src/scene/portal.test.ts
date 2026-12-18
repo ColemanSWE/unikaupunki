@@ -1,4 +1,6 @@
-import { Matrix4, Vector3 } from 'three'
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { Matrix4, Quaternion, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { crosses, distanceTo, linkPortals, turnOf } from './portal'
 
@@ -59,3 +61,47 @@ describe('portals', () => {
     expect(() => linkPortals([side(0, 0, 0, 0, 0), { ...side(1, 0, 0, 0, 0), width: 3 }])).toThrow()
   })
 })
+
+describe("Hakaniemi's doorways into itself", () => {
+  const file = readFileSync('public/scenes/rooms/hakaniemi.glb')
+  const { nodes } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()) as {
+    nodes: { translation?: [number, number, number]; rotation?: [number, number, number, number]; extras?: Record<string, unknown> }[]
+  }
+  const portals = linkPortals(
+    nodes
+      .filter((n) => n.extras?.role === 'portal' && n.extras.pair !== 'stairs')
+      .map((n) => ({
+        pair: n.extras!.pair as string,
+        place: 2,
+        width: n.extras!.width as number,
+        height: n.extras!.height as number,
+        matrix: new Matrix4().compose(new Vector3(...n.translation!), new Quaternion(...(n.rotation ?? [0, 0, 0, 1])), new Vector3(1, 1, 1)),
+      })),
+  )
+  /** The side of a pair you walk into, found by where it stands, as x and y in Blender. */
+  const into = (pair: string, x: number, y: number) =>
+    portals.find((p) => p.pair === pair && Math.hypot(p.matrix.elements[12] - x, -p.matrix.elements[14] - y) < 0.5)!
+  const carried = (portal: ReturnType<typeof into>) => {
+    const at = new Vector3().setFromMatrixPosition(portal.matrix)
+    return new Vector3().setFromMatrixPosition(portal.exit.matrix).sub(at)
+  }
+
+  it('none turns you round', () => {
+    for (const p of portals) expect(Math.abs(Math.sin(turnOf(p)))).toBeLessThan(1e-6)
+  })
+
+  it("take you up from the hall's bottom drawer onto its roof, nine metres up", () => {
+    const up = carried(into('hall', -12, 16.4))
+    expect(up.y).toBeCloseTo(9)
+  })
+
+  it('bring you back 26 m along the bridge from its far shelter, on the level', () => {
+    const back = carried(into('bridge', 0, 88))
+    expect([back.x, back.y, -back.z]).toEqual([0, 0, -26].map((v) => expect.closeTo(v, 5)))
+  })
+
+  it('take you out of the book across the water to the stall, on the level', () => {
+    expect(carried(into('book', -13.8, 54)).y).toBeCloseTo(0)
+  })
+})
+

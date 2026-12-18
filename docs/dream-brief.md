@@ -120,6 +120,22 @@ should see the dry fan reach the foot of the lantern and hear the hum open up. W
 the awning snaps once a lap, or every bar while its cord is pulled. The cobbles under the awning can be waded to while
 they're wet, so nobody is stranded when it shuts. Still to come: the hall as a tackle box, the street corner and the bridge.
 
+**Owner (2026-12-18):** Build out Hakaniemi more. "I'm not seeing a lot of non-euclidean tricks yet."
+
+**Codex (2026-12-18), asked for tricks in the space itself:** *Hakaniemi should be a place you can open from the inside.*
+The hall's bottom drawer opens on its own roof. Pitkäsilta is longer on foot than from the side: walk out along it and
+the broken lamp comes round again, with a turning off its side, plainly visible on every lap, that takes you home. The
+street printed in the book has a back: walk into its one real shop and come out of a market stall beside the awning,
+then walk round the stall to find only canvas. Later, the Circle House could be walked round inside in eight steps.
+Build the drawer, the bridge and the book first. Don't change where a doorway goes on the beat: someone will turn round
+to check, and should find it still true.
+
+**Built (2026-12-18):** those three ([the market](hakaniemi/market.jpg), [the drawer](hakaniemi/drawer.jpg),
+[the bridge](hakaniemi/bridge.jpg), [the book](hakaniemi/book.jpg), [the stall](hakaniemi/stall.jpg)), with the hall as a tackle box whose trays step out with the disc, the book's covers
+opening with it, and beyond the bridge a carpenter's rule that unfolds, a step higher each length, until it climbs over
+the near shelter as seen from the landing. Still to come: the coin and the trays' knocks, the paper swish, the bridge's
+clicks, and the Circle House's short way round.
+
 ### 4. The passage in the yellow house
 
 Codex wants it to return to this same square, at the north end. It now leads to the hall.

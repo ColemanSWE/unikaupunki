@@ -15,6 +15,7 @@ import {
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
+  Ray,
   Raycaster,
   Scene,
   ShaderMaterial,
@@ -75,6 +76,10 @@ export interface Rect {
 }
 
 const NOWHERE = new Plane(new Vector3(0, 1, 0), 1e6)
+/** Where a doorway is looked for: its corners, the middles of its sides, and its middle, all a little way in. */
+/** The share of the picture below which a doorway's water goes without its own reflection. */
+const SMALL_DOOR = 0.03
+const SPOTS = [0.05, 0.5, 0.95].flatMap((u) => [0.05, 0.5, 0.95].map((v) => [u, v]))
 
 /** A place seen from somewhere: by the visitor, or through a doorway. */
 interface Sight {
@@ -205,7 +210,14 @@ export class View {
 
     for (const place of this.places) place.setPlayed(played)
     const sight = this.lookFrom(this.places[player.place], camera, NOWHERE, new Vector4(-1, -1, 1, 1), 0)
-    const sights = [sight, ...sight.doors.flatMap((d) => d.beyond ?? [])]
+    // There are only so many reflections, and each costs as much as the place itself. The doorways that fill most of the
+    // picture get them, so that the one you're stepping through always has one; one too small to notice gets none.
+    const size = ({ rect }: Sight) => ((rect.z - rect.x) * (rect.w - rect.y)) / 4
+    const doors = sight.doors
+      .flatMap((d) => d.beyond ?? [])
+      .filter((s) => size(s) > SMALL_DOOR)
+      .sort((a, b) => size(b) - size(a))
+    const sights = [sight, ...doors]
     for (const place of new Set(sights.map((s) => s.place))) this.drawSurroundings(place, `${disc} ${place.cord ? awning : 0}`, band)
     sights.slice(0, this.reflections.length).forEach((s, i) => this.drawReflection(s, this.reflections[i], i === 0))
 
@@ -399,7 +411,7 @@ export class View {
       const at = new Vector3().setFromMatrixPosition(portal.matrix)
       if (eye.clone().sub(at).dot(portal.normal) <= 0) continue
       const part = onScreen(portal, camera, rect)
-      if (!part) continue
+      if (!part || this.hidden(place, eye, clip, portal)) continue
       if (depth >= MAX_DEPTH || this.flatPortals) {
         sight.doors.push({ portal })
         continue
@@ -415,6 +427,29 @@ export class View {
       sight.doors.push({ portal, beyond })
     }
     return sight
+  }
+
+  /**
+   * Whether stone stands between the eye and every part of a doorway. Each one in sight draws a whole place again, and
+   * in Hakaniemi most of them are behind something. Only what you can walk into counts, so it can miss a doorway hidden
+   * behind something that moves, but never hides one you could see.
+   */
+  private hidden(place: Place, eye: Vector3, clip: Plane, portal: Portal): boolean {
+    const ray = new Ray()
+    for (const [u, v] of SPOTS) {
+      const spot = new Vector3((u - 0.5) * portal.width, v * portal.height, 0).applyMatrix4(portal.matrix)
+      ray.origin.copy(eye)
+      ray.direction.copy(spot).sub(eye).normalize()
+      // Nothing counts before the ray comes out of the water, for a reflection, or past the far side of a doorway, which
+      // is somewhere in front of an eye that looks through one.
+      let start = 0
+      if (eye.y < place.mirrorLevel && ray.direction.y > 0) start = (place.mirrorLevel - eye.y) / ray.direction.y
+      if (clip.distanceToPoint(eye) < 0) start = Math.max(start, -clip.distanceToPoint(eye) / clip.normal.dot(ray.direction))
+      if (start > 0) ray.at(start + 0.01, ray.origin)
+      const hit = place.colliders.rayIntersect(ray)
+      if (!hit || hit.distance > ray.origin.distanceTo(spot) - 0.05) return false
+    }
+    return true
   }
 
   /**
@@ -506,8 +541,42 @@ export class View {
     if (reflection) uniforms.planarMatrix.value.copy(reflection.matrix)
     this.scissor(rect)
     renderer.clippingPlanes = [sight.clip, NOWHERE]
-    this.onlyInside(level, () => renderer.render(place.scene, sight.camera))
+    this.onlyInside(level, () => this.narrowed(sight, level, () => renderer.render(place.scene, sight.camera)))
     this.drawDoors(sight, level)
+  }
+
+  /**
+   * Draws a doorway's far side through only the part of the lens that the doorway covers. Three then leaves out
+   * whatever is outside it, which for a small doorway is nearly everything: a place drawn through one costs as much as
+   * the place itself otherwise.
+   */
+  private narrowed({ rect, camera }: Sight, level: number, draw: () => void): void {
+    const { renderer } = this
+    if (level === 0) return draw()
+    // A reflection's picture is measured in its own pixels, and takes its lens's part from itself.
+    const target = renderer.getRenderTarget()
+    const { width, height } = target ?? this.size
+    const aim = (x: number, y: number, w: number, h: number) => {
+      if (!target) return renderer.setViewport(x, y, w, h)
+      target.viewport.set(x, y, w, h)
+      renderer.setRenderTarget(target)
+    }
+    const x0 = Math.floor(((rect.x + 1) / 2) * width)
+    const y0 = Math.floor(((rect.y + 1) / 2) * height)
+    const x1 = Math.ceil(((rect.z + 1) / 2) * width)
+    const y1 = Math.ceil(((rect.w + 1) / 2) * height)
+    if (x1 - x0 >= width && y1 - y0 >= height) return draw()
+    // The same rectangle, in whole pixels, from -1 to 1 across the screen.
+    const [a, b, c, d] = [(2 * x0) / width - 1, (2 * y0) / height - 1, (2 * x1) / width - 1, (2 * y1) / height - 1]
+    const [sx, sy] = [2 / (c - a), 2 / (d - b)]
+    const full = camera.projectionMatrix.clone()
+    camera.projectionMatrix.premultiply(new Matrix4().set(sx, 0, 0, (-sx * (a + c)) / 2, 0, sy, 0, (-sy * (b + d)) / 2, 0, 0, 1, 0, 0, 0, 0, 1))
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+    aim(x0, y0, x1 - x0, y1 - y0)
+    draw()
+    camera.projectionMatrix.copy(full)
+    camera.projectionMatrixInverse.copy(full).invert()
+    aim(0, 0, width, height)
   }
 
   /**
@@ -520,11 +589,13 @@ export class View {
     for (const { portal, beyond } of sight.doors) {
       const at = new Vector3().setFromMatrixPosition(portal.matrix)
       const close = eye.clone().sub(at).dot(portal.normal) < THRESHOLD
-      this.door.matrix
-        .copy(portal.matrix)
+      // Kept apart from the shape that draws it: the doorways beyond this one move that before this one is put back.
+      const opening = portal.matrix
+        .clone()
         .multiply(new Matrix4().makeTranslation(0, portal.height / 2, close ? -THRESHOLD : 0))
         .multiply(new Matrix4().makeScale(portal.width, portal.height, 1))
       const draw = (material: Material, ref: number) => {
+        this.door.matrix.copy(opening)
         this.scissor(sight.rect)
         renderer.clippingPlanes = [sight.clip, sight.above]
         material.stencilRef = ref

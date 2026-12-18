@@ -55,6 +55,9 @@ interface Mover {
   fan: number
   /** How tall it is with the disc at the bottom, as a share of its full height. */
   fold: number
+  /** How far it turns as the disc goes up, in radians, and how far it moves. */
+  hinge: number
+  slide: Vector3
 }
 
 /** A sheet of glass on a hinge, along its own X, with its free edge toward -Z. Shut when flat. */
@@ -220,7 +223,10 @@ export class Place {
       const sway = (userData.sway * Math.PI) / 180
       const axis = fromBlender([Math.cos(userData.axis), Math.sin(userData.axis), 0])
       const fan = ((userData.fan ?? 0) * Math.PI) / 180
-      this.movers.push({ group, rest, rise, bob, every, phase, spin, sway, roll, axis, fan, fold: userData.fold ?? 1 })
+      const hinge = ((userData.hinge ?? 0) * Math.PI) / 180
+      const [sx, sy] = userData.slide ?? [0, 0]
+      const slide = fromBlender([sx, sy, 0])
+      this.movers.push({ group, rest, rise, bob, every, phase, spin, sway, roll, axis, fan, fold: userData.fold ?? 1, hinge, slide })
       // Shadows are only redrawn when the disc moves. What moves on the beat leaves a resting one on the ground, and
       // would slide through its own.
       if (!userData.casts) for (const mesh of group.children) mesh.castShadow = false
@@ -294,12 +300,12 @@ export class Place {
   }
 
   setPlayed({ disc, panes, awning, cord, flick, band, time, beat }: Played): void {
-    for (const { group, rest, rise, bob, every, phase, spin, sway, roll, axis, fan, fold } of this.movers) {
+    for (const { group, rest, rise, bob, every, phase, spin, sway, roll, axis, fan, fold, hinge, slide } of this.movers) {
       const turn = 2 * Math.PI * (beat / every + phase)
-      group.position.copy(rest)
+      group.position.copy(rest).addScaledVector(slide, disc)
       group.position.y += rise * disc + bob * Math.sin(turn)
       if (sway || roll) group.quaternion.setFromAxisAngle(axis, sway * Math.sin(turn) + roll * turn)
-      else group.rotation.y = turn * spin + fan * (awning + FLICK * flick)
+      else group.rotation.y = turn * spin + fan * (awning + FLICK * flick) + hinge * disc
       group.scale.y = fold + (1 - fold) * disc
     }
     this.cord?.position.copy(this.cordRest).setY(this.cordRest.y - CORD_PULL * cord)
