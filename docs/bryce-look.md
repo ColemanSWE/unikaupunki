@@ -10,7 +10,9 @@ project's first lighting test), `marketMorning` (Hakaniemi's blue into peach), `
 What makes it Bryce and not modern Blender:
 
 - **Light:** one hard sun and a flat ambient colour. No bounce light, no sky light, no ambient occlusion.
-- **Surfaces:** diffuse + ambient + highlight + a perfectly sharp mirror.
+- **Surfaces:** diffuse + ambient + highlight + a perfectly sharp mirror. A surface with no highlight has none at all in
+  the browser either: Three's Phong adds one at grazing angles even with a black specular colour, which under
+  Senaatintori's low sun made the steps flash (2026-12-18).
 - **Sky:** a function of direction only. A gradient, a flat cloud plane seen in perspective, a bright band at the
   horizon, a hard sun disc. Distance haze is unlit and fades to the band's colour.
 - **Output:** Standard view transform (no AgX), no denoising, a narrow 0.75 px filter, no bloom or depth of field.
@@ -40,7 +42,8 @@ difference picture shows, in its windows' reflections.
 | | Mean difference, of 255 | Pixels more than 24 out |
 | --- | --- | --- |
 | Sörnäinen (2026-12-18) | 7.4 to 7.5 | 11.0 to 11.9% |
-| Hakaniemi (2026-12-18) | 7.2 to 10.1 | 13.0 to 23.3% |
+| Hakaniemi (2026-12-18) | 7.2 to 10.2 | 13.1 to 23.5% |
+| Senaatintori (2026-12-18) | 8.3 to 9.4 | 10.6 to 14.2% |
 
 Walls, floor, sky and shadows on the square match as closely as they did in a plain test hall, since removed (2.6 to 2.8). The rest of the difference is in two
 kinds of place, both known and neither obvious without the reference beside it:

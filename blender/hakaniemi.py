@@ -17,6 +17,7 @@ And where the space itself is wrong (docs/portals.md):
   the shop printed at the back of the book opens out of a market stall under the awning
 
 The station's stairs come out at the top of a landing, and the same frame leads back up them.
+A tram shelter at the end of the walk leads to Senaatintori.
 
 Axes: Y runs out along the granite walk from the doorway. Z 0 is the water.
 """
@@ -375,6 +376,20 @@ for k in range(10):
 plank("decor", "paper", tx - 0.46, ty, 0.06, 2.8, WALK + 3.2, WALK + 3.62)
 lettering("KIRJAT", "darkMetal", tx - 0.5, ty, WALK + 3.28, 0.3, facing(-1, 0))
 
+# ---- a tram shelter at the end of the walk, for Senaatintori ----------------------------------------
+TRAM = WALK_END - 0.8
+plank("static", "redGranite", 0, WALK_END + 0.6, 2 * WALK_HALF, 1.2, -1, WALK)
+p.portal("tram", 0, TRAM, WALK, 0.0, mat="bottleGreen")
+for side in (-1, 1):
+    plank("static", "bottleGreen", side * 1.95, TRAM + 0.5, 0.8, 2.2, WALK, WALK + 3.05)
+plank("static", "bottleGreen", 0, TRAM + 1.45, 3.1, 0.3, WALK, WALK + 3.05)
+plank("static", "darkMetal", 0, TRAM + 0.3, 4.6, 2.6, WALK + 3.05, WALK + 3.35)
+for face in (-1, 1):
+    edge = TRAM + 0.3 + face * 1.3
+    plank("decor", "darkMetal", 0, edge + face * 0.05, 4.2, 0.1, WALK + 3.35, WALK + 3.95)
+    lettering("7  Senaatintori  Senatstorget", "signWhite", 0, edge + face * 0.11, WALK + 3.5, 0.3, facing(0, face))
+
 p.start = p.empty("start", "start", (0, 1.2, HIGH), 0)
 p.start["reach"] = 96.0
-p.finish("hakaniemi", {"stairs": "kurvi", "hall": "marketMorning", "bridge": "marketMorning", "book": "marketMorning"})
+p.finish("hakaniemi", {"stairs": "kurvi", "hall": "marketMorning", "bridge": "marketMorning", "book": "marketMorning",
+                      "tram": "whiteNight"})

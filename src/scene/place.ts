@@ -181,8 +181,8 @@ export class Place {
     }
     this.sky = createSkyDome(this.uniforms)
 
-    const walkable = new Group().add(...statics)
-    walkable.add(...mirrors.filter((m) => m.userData.walk))
+    // In one call: add() with nothing to add complains, and a place needn't have a mirror you can walk on.
+    const walkable = new Group().add(...statics, ...mirrors.filter((m) => m.userData.walk))
     this.colliders = new Octree().fromGraphNode(walkable)
 
     // One mesh per material. A frame with doorways in it draws each place several times over, so every object

@@ -133,6 +133,9 @@ export function createBryceMaterial(
         uniform vec3 bandCol;
         uniform float bandHeight, bandWidth, rippleTime;`,
       )
+      // Three's Phong adds a Fresnel glint at grazing angles even with no specular colour, which Bryce hasn't got: under
+      // a low sun a matt floor would flash. Without specular, no highlight at all.
+      .replace('#include <specularmap_fragment>', `#include <specularmap_fragment>${p.specAmt > 0 ? '' : '\n        specularStrength = 0.0;'}`)
       .replace('#include <map_fragment>', `#include <map_fragment>${p.speckle ? speckleGlsl(p.speckle) : ''}${p.ramp ? rampGlsl(p.ramp) : ''}${p.checker ? checkerGlsl(p.checker) : ''}
         vec3 bBase = diffuseColor.rgb;
         diffuseColor.rgb *= bDiffuseAmt;`)
@@ -229,6 +232,6 @@ export function createBryceMaterial(
       )
   }
   // Materials with different GLSL must not share a compiled program.
-  mat.customProgramCacheKey = () => JSON.stringify([p.speckle, p.ramp, p.checker, p.ripple, p.opacity !== undefined, mirrors])
+  mat.customProgramCacheKey = () => JSON.stringify([p.speckle, p.ramp, p.checker, p.ripple, p.opacity !== undefined, p.specAmt > 0, mirrors])
   return mat
 }

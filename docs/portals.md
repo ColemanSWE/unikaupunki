@@ -9,7 +9,9 @@ thresholds of the same size, one in each place, and a fixed move that carries yo
 In Sörnäinen the station's stairs go down 3.4 m and come out at the top of a landing above the water at Hakaniemi. Turn
 round there and the same stairs go back up to the square. The yellow house's passage comes out of a
 gatehouse at the north end of the same square, 33 m away, and the gatehouse leads back into the house (2026-12-18, Codex's
-answer to docs/dream-brief.md, 4). The placeholder hall it used to lead to is gone.
+answer to docs/dream-brief.md, 4). The placeholder hall it used to lead to is gone. A tram shelter at the end of
+Hakaniemi's walk leads to a shelter on the cathedral terrace at Senaatintori, turned so that you come out looking down
+the steps (2026-12-18).
 
 Both sides can be in the same place. Hakaniemi has three such (2026-12-18, from Codex's pass in docs/dream-brief.md, 3):
 
@@ -19,6 +21,11 @@ Both sides can be in the same place. Hakaniemi has three such (2026-12-18, from 
   either shelter you see the bridge go on and on. A gap in its side, passed on every lap, leads back to the market.
 - **The shop printed at the back of the book** opens out of a market stall under the awning, and the stall back into it.
   Walk round the stall and there's only canvas.
+
+At **Senaatintori** the steps go on down through the sea to a door at the bottom, 10 m below it, which opens out of
+the cathedral's door at the top, 18 m up and 52 m back, facing down the steps again. So the steps never stop going
+down, and through the door at the bottom you see them start again. Walk into the cathedral and you come out at the
+bottom, facing up.
 
 The step through a door to the same place doesn't change the music, as there's nothing to mix.
 

@@ -62,17 +62,19 @@ describe('portals', () => {
   })
 })
 
-describe("Hakaniemi's doorways into itself", () => {
-  const file = readFileSync('public/scenes/rooms/hakaniemi.glb')
+/** The doorways in a built place that lead back into the same place, linked. */
+function doorwaysInto(name: string) {
+  const file = readFileSync(`public/scenes/rooms/${name}.glb`)
   const { nodes } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()) as {
     nodes: { translation?: [number, number, number]; rotation?: [number, number, number, number]; extras?: Record<string, unknown> }[]
   }
+  const sides = nodes.filter((n) => n.extras?.role === 'portal')
   const portals = linkPortals(
-    nodes
-      .filter((n) => n.extras?.role === 'portal' && n.extras.pair !== 'stairs')
+    sides
+      .filter((n) => sides.filter((m) => m.extras!.pair === n.extras!.pair).length === 2)
       .map((n) => ({
         pair: n.extras!.pair as string,
-        place: 2,
+        place: 0,
         width: n.extras!.width as number,
         height: n.extras!.height as number,
         matrix: new Matrix4().compose(new Vector3(...n.translation!), new Quaternion(...(n.rotation ?? [0, 0, 0, 1])), new Vector3(1, 1, 1)),
@@ -80,11 +82,16 @@ describe("Hakaniemi's doorways into itself", () => {
   )
   /** The side of a pair you walk into, found by where it stands, as x and y in Blender. */
   const into = (pair: string, x: number, y: number) =>
-    portals.find((p) => p.pair === pair && Math.hypot(p.matrix.elements[12] - x, -p.matrix.elements[14] - y) < 0.5)!
+    portals.find((p) => p.pair === pair && Math.hypot(p.matrix.elements[12] - x, -p.matrix.elements[14] - y) < 0.6)!
   const carried = (portal: ReturnType<typeof into>) => {
     const at = new Vector3().setFromMatrixPosition(portal.matrix)
     return new Vector3().setFromMatrixPosition(portal.exit.matrix).sub(at)
   }
+  return { portals, into, carried }
+}
+
+describe("Hakaniemi's doorways into itself", () => {
+  const { portals, into, carried } = doorwaysInto('hakaniemi')
 
   it('none turns you round', () => {
     for (const p of portals) expect(Math.abs(Math.sin(turnOf(p)))).toBeLessThan(1e-6)
@@ -105,3 +112,14 @@ describe("Hakaniemi's doorways into itself", () => {
   })
 })
 
+describe("Senaatintori's steps", () => {
+  const { portals, into, carried } = doorwaysInto('senaatintori')
+
+  it('go down through the sea to a door that opens out of the cathedral, facing down them again', () => {
+    expect(portals).toHaveLength(2)
+    for (const p of portals) expect(Math.abs(Math.sin(turnOf(p)))).toBeLessThan(1e-6)
+    const up = carried(into('steps', 0, -25.5))
+    expect(up.y).toBeCloseTo(7.48 + 10.2)
+    expect(-up.z).toBeGreaterThan(40)
+  })
+})

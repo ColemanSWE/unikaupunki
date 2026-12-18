@@ -13,6 +13,7 @@ export interface PlaceSpec {
 export const ROOMS: PlaceSpec[] = [
   { name: 'sornainen', url: 'scenes/rooms/sornainen.glb', sky: 'kurvi', names: ['Sörnäinen', 'Sörnäs'], label: 'On the square above Sörnäinen metro station' },
   { name: 'hakaniemi', url: 'scenes/rooms/hakaniemi.glb', sky: 'marketMorning', names: ['Hakaniemi', 'Hagnäs'], label: 'On a landing above the water at Hakaniemi market' },
+  { name: 'senaatintori', url: 'scenes/rooms/senaatintori.glb', sky: 'whiteNight', names: ['Senaatintori', 'Senatstorget'], label: 'On the cathedral terrace above the sea at Senaatintori' },
 ]
 
 /** Where the piece starts, and what Reset goes back to. */

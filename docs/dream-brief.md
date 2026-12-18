@@ -197,7 +197,20 @@ the islands come to it.
 the sea and you can still see the bottom one. At Rautatientori four stone lamps stand in a row waiting for
 their men. At Temppeliaukio the church wears the rock like a hat. Keep Suomenlinna exactly as written.
 
-**Answer:**
+**Answer (owner, 2026-12-18):** "Go with your gut" for a third place, without asking Codex.
+
+**Built (2026-12-18): Senaatintori,** from Codex's line. The square is under the sea. What's left is the white
+cathedral on its terrace, its great steps, the emperor on his pedestal in the water and the two long yellow buildings
+standing in it. Down the middle the steps go on through the sea, between walls of water, to a last step lit along its
+edges and a door. That door opens out of the cathedral's own door at the top, facing down the steps, so they never
+stop going down, and from the top you see them start again through the door at the bottom. Raising the disc makes the
+sea stand up higher either side, lifts the five domes off and floats them, lit underneath, and turns the emperor from
+the sea to point up the steps. A tram shelter at the end of Hakaniemi's walk leads there, to a shelter on the terrace.
+Its part in the score is open fifths and the cathedral's bells, A, D and E a bar apart, still with no F.
+[arriving](senaatintori/arrive.jpg), [the steps from the top](senaatintori/top.jpg),
+[the door at the bottom](senaatintori/door.jpg), [the sea standing up](senaatintori/sea.jpg),
+[the shelter at Hakaniemi](senaatintori/tram.jpg). The concept's sketchbook already had it as the Sea of Steps; its
+lantern bearers and choir are left for later.
 
 ### 8. Pictures
 

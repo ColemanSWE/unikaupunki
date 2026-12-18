@@ -4,7 +4,7 @@
  *
  * Every place has its own part, in the same key and on the same clock, so any two can sound together.
  */
-export type PlaceName = 'sornainen' | 'hakaniemi'
+export type PlaceName = 'sornainen' | 'hakaniemi' | 'senaatintori'
 
 export interface Part {
   /** Held notes, in Hz, through the filter the disc opens. */
@@ -18,6 +18,8 @@ const E4 = 329.63
 const A4 = 440
 const E5 = 659.26
 const F5 = 698.46
+
+const rest = (n: number): null[] => Array<null>(n).fill(null)
 
 /** The train is back where it started after this many beats: eight bars. The same as LAP in blender/place.py. */
 export const LAP = 32
@@ -46,6 +48,11 @@ export const SCORE = {
     sornainen: { chord: [73.42, 110, 164.81, 220, D4, E4], bells: [] },
     /** The lantern's hum: D and A, low down, and nothing that would settle the square's chord for it. */
     hakaniemi: { chord: [73.42, 110, 146.83, 220], bells: [] },
+    /** Open fifths, high and thin, and the cathedral's bells: A, D and E a bar apart. Still no F. */
+    senaatintori: {
+      chord: [110, 164.81, 220, 329.63, 440],
+      bells: [A4, ...rest(7), D4, ...rest(7), E4, ...rest(7), D4, ...rest(15), A4, ...rest(7), E5, ...rest(15)],
+    },
   } satisfies Record<PlaceName, Part> as Record<PlaceName, Part>,
 }
 
@@ -131,7 +138,7 @@ const EARSHOT = 7
  * nothing; the change is in the walk up to it and away from it.
  */
 export function mixFor(here: PlaceName, doorways: { to: PlaceName; distance: number }[]): Record<PlaceName, number> {
-  const mix: Record<PlaceName, number> = { sornainen: 0, hakaniemi: 0 }
+  const mix: Record<PlaceName, number> = { sornainen: 0, hakaniemi: 0, senaatintori: 0 }
   let nearest = 1
   for (const { to, distance } of doorways) {
     if (to === here) continue

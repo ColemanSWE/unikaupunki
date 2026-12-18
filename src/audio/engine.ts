@@ -70,7 +70,7 @@ export class AudioEngine {
       part.chord.forEach((hz, i) => this.addVoice(hz, i, filter))
       return { part, level, filter, chord }
     }
-    this.stems = { sornainen: stem('sornainen'), hakaniemi: stem('hakaniemi') }
+    this.stems = { sornainen: stem('sornainen'), hakaniemi: stem('hakaniemi'), senaatintori: stem('senaatintori') }
 
     this.timer = setInterval(() => this.schedule(), TICK_MS)
     document.addEventListener('visibilitychange', this.onVisibility)
