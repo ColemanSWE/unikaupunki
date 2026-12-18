@@ -4,7 +4,7 @@
  *
  * Every place has its own part, in the same key and on the same clock, so any two can sound together.
  */
-export type PlaceName = 'sornainen' | 'hakaniemi' | 'hall'
+export type PlaceName = 'sornainen' | 'hakaniemi'
 
 export interface Part {
   /** Held notes, in Hz, through the filter the disc opens. */
@@ -16,11 +16,8 @@ export interface Part {
 const D4 = 293.66
 const E4 = 329.63
 const A4 = 440
-const D5 = 587.33
 const E5 = 659.26
 const F5 = 698.46
-const G5 = 783.99
-const A5 = 880
 
 /** The train is back where it started after this many beats: eight bars. The same as LAP in blender/place.py. */
 export const LAP = 32
@@ -49,11 +46,6 @@ export const SCORE = {
     sornainen: { chord: [73.42, 110, 164.81, 220, D4, E4], bells: [] },
     /** The lantern's hum: D and A, low down, and nothing that would settle the square's chord for it. */
     hakaniemi: { chord: [73.42, 110, 146.83, 220], bells: [] },
-    /** G major over the same D, with bells that take five to the pulse's four. No F sharp, because of that F. */
-    hall: {
-      chord: [98, 146.83, 246.94, 392, 493.88],
-      bells: [D5, null, A4, E5, null, G5, null, A5, D5, null, E4, null, A4, null, null, D4, null, E5, null, null],
-    },
   } satisfies Record<PlaceName, Part> as Record<PlaceName, Part>,
 }
 
@@ -93,6 +85,40 @@ export const snapsAt = (beat: number, pulled: boolean) => inLap(beat) % snapEver
 /** How far the snap still has the awning pushed out, 0 to 1. */
 export const flickAt = (beat: number, pulled: boolean) => Math.exp(-2.5 * (inLap(beat) % snapEvery(pulled)))
 
+/**
+ * Hakaniemi's market, as the disc opens it (docs/dream-brief.md, 3). Each sounds once a lap, as loud as the disc is high,
+ * so a shut market is quiet. None of them is an F: the fourth pane in Sörnäinen decides the chord, and is heard from here.
+ */
+export const MARKET = {
+  /** The tackle box's trays knock into place one after another, lowest first. */
+  trays: [
+    { hz: D4, beat: 9 },
+    { hz: A4, beat: 10 },
+    { hz: E5, beat: 11 },
+  ],
+  /** The book turns a page. */
+  page: 17,
+  /** The rule's eight joints click open, one a half beat, from here. As many as the disc has opened. */
+  rule: { beat: 25, joints: 8 },
+}
+
+/** Below this the market is shut and makes no sound. */
+const SHUT = 0.04
+
+/** What the market sounds at this beat, with the disc here: notes for the trays, and how loud each sound is. */
+export function marketAt(beat: number, disc: number): { trays: number[]; page: boolean; click: boolean; loudness: number } {
+  const at = inLap(beat)
+  const on = (b: number) => Math.abs(at - b) < 1e-3
+  if (disc < SHUT) return { trays: [], page: false, click: false, loudness: 0 }
+  const joint = (at - MARKET.rule.beat) * 2
+  return {
+    trays: MARKET.trays.filter((t) => on(t.beat)).map((t) => t.hz),
+    page: on(MARKET.page),
+    click: Math.abs(joint - Math.round(joint)) < 1e-3 && joint >= 0 && joint < Math.ceil(disc * MARKET.rule.joints),
+    loudness: disc,
+  }
+}
+
 /** Whether a beat that comes round once a lap went by between two moments. */
 export const passed = (beat: number, from: number, to: number) =>
   Math.floor((to - beat) / LAP) > Math.floor((from - beat) / LAP)
@@ -105,7 +131,7 @@ const EARSHOT = 7
  * nothing; the change is in the walk up to it and away from it.
  */
 export function mixFor(here: PlaceName, doorways: { to: PlaceName; distance: number }[]): Record<PlaceName, number> {
-  const mix: Record<PlaceName, number> = { sornainen: 0, hakaniemi: 0, hall: 0 }
+  const mix: Record<PlaceName, number> = { sornainen: 0, hakaniemi: 0 }
   let nearest = 1
   for (const { to, distance } of doorways) {
     if (to === here) continue

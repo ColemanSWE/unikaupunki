@@ -1,5 +1,5 @@
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, crossingsAt, cutoffFor, INVITED, PANES, SCORE, snapsAt, type Part, type PlaceName } from './score'
+import { chordLevelFor, crossingsAt, cutoffFor, INVITED, marketAt, PANES, SCORE, snapsAt, type Part, type PlaceName } from './score'
 
 const LEVEL = 0.8
 /** Squared, so the slider's steps sound even instead of crowding at the quiet end. */
@@ -36,6 +36,7 @@ export class AudioEngine {
   private open: boolean[] = PANES.map(() => false)
   private inviting = false
   private pulled = false
+  private disc: number
   private volume: number
   private muted = true
   private readonly timer: ReturnType<typeof setInterval>
@@ -44,6 +45,7 @@ export class AudioEngine {
   constructor(disc: number, mix: Record<PlaceName, number>, beat: number, volume: number) {
     const { ctx, master, pulse } = this
     this.volume = volume
+    this.disc = disc
     this.clock = new BeatClock(SCORE.bpm, ctx.currentTime - (beat * 60) / SCORE.bpm)
     this.pulseSteps = new StepScheduler(this.clock, SCORE.pulse.beats)
     this.bellSteps = new StepScheduler(this.clock, 0.5)
@@ -68,7 +70,7 @@ export class AudioEngine {
       part.chord.forEach((hz, i) => this.addVoice(hz, i, filter))
       return { part, level, filter, chord }
     }
-    this.stems = { sornainen: stem('sornainen'), hakaniemi: stem('hakaniemi'), hall: stem('hall') }
+    this.stems = { sornainen: stem('sornainen'), hakaniemi: stem('hakaniemi') }
 
     this.timer = setInterval(() => this.schedule(), TICK_MS)
     document.addEventListener('visibilitychange', this.onVisibility)
@@ -92,6 +94,7 @@ export class AudioEngine {
   }
 
   setDisc(disc: number): void {
+    this.disc = disc
     const now = this.ctx.currentTime
     for (const { filter, chord } of Object.values(this.stems)) {
       filter.frequency.setTargetAtTime(cutoffFor(disc), now, FADE)
@@ -156,6 +159,10 @@ export class AudioEngine {
         if (hz) this.playBell(hz, time, level)
       }
       if (snapsAt(step / 2, this.pulled)) this.playCanvas(time, 0.2, this.stems.hakaniemi.level)
+      const market = marketAt(step / 2, this.disc)
+      for (const hz of market.trays) this.playWood(hz, time, 0.16 * market.loudness, this.stems.hakaniemi.level)
+      if (market.page) this.playPage(time, 0.12 * market.loudness, this.stems.hakaniemi.level)
+      if (market.click) this.playClick(time, 0.1 * market.loudness, this.stems.hakaniemi.level)
       for (const { pane, carriage, loudness } of crossingsAt(step / 2)) {
         if (!this.open[pane] && !(this.inviting && pane === INVITED && carriage === 0)) continue
         this.playPorcelain(PANES[pane].hz, time, 0.075 * loudness, this.stems.sornainen.level)
@@ -206,6 +213,50 @@ export class AudioEngine {
       noise.start(time, Math.random() * 0.5)
       noise.stop(time + decay * 8)
     }
+  }
+
+  /** A wooden tray knocking home: a hollow note with a click on its front, gone in a moment. */
+  private playWood(hz: number, time: number, peak: number, to: AudioNode): void {
+    for (const [ratio, share, decay] of [[1, 1, 0.09], [3.9, 0.35, 0.025], [9.2, 0.12, 0.008]]) {
+      const osc = new OscillatorNode(this.ctx, { frequency: hz * ratio })
+      const env = new GainNode(this.ctx, { gain: 0 })
+      env.gain.setValueAtTime(0, time)
+      env.gain.linearRampToValueAtTime(peak * share, time + 0.001)
+      env.gain.setTargetAtTime(0, time + 0.001, decay)
+      osc.connect(env).connect(to)
+      osc.start(time)
+      osc.stop(time + decay * 8)
+    }
+  }
+
+  /** A page turning: a breath of noise that brightens as it goes over. */
+  private playPage(time: number, peak: number, to: AudioNode): void {
+    const { ctx } = this
+    const noise = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true })
+    const tone = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 700, Q: 0.7 })
+    tone.frequency.setValueAtTime(700, time)
+    tone.frequency.exponentialRampToValueAtTime(3800, time + 0.45)
+    const env = new GainNode(ctx, { gain: 0 })
+    env.gain.setValueAtTime(0, time)
+    env.gain.linearRampToValueAtTime(peak, time + 0.22)
+    env.gain.setTargetAtTime(0, time + 0.3, 0.09)
+    noise.connect(tone).connect(env).connect(to)
+    noise.start(time, Math.random() * 0.5)
+    noise.stop(time + 1.2)
+  }
+
+  /** A brass joint snapping open. */
+  private playClick(time: number, peak: number, to: AudioNode): void {
+    const { ctx } = this
+    const noise = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true })
+    const tone = new BiquadFilterNode(ctx, { type: 'highpass', frequency: 3200, Q: 0.7 })
+    const env = new GainNode(ctx, { gain: 0 })
+    env.gain.setValueAtTime(0, time)
+    env.gain.linearRampToValueAtTime(peak, time + 0.0008)
+    env.gain.setTargetAtTime(0, time + 0.0008, 0.006)
+    noise.connect(tone).connect(env).connect(to)
+    noise.start(time, Math.random() * 0.5)
+    noise.stop(time + 0.06)
   }
 
   /** Air through a gap, the way an accordion does it. */

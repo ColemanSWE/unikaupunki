@@ -8,7 +8,9 @@ What's left is what someone would remember, and each thing does one impossible t
   yellow house    Kinaporinkatu 1. Its floors come apart as the disc rises, so opening the filter opens the house
   the metro       runs under the glass along its real line, comes up out of the sea, and flies the Curve, which is
                   what people call this corner, back round to where it started
-  the station     its roof has nothing under it. Its stairs lead somewhere else, and so does the house's passage
+  the station     its roof has nothing under it. Its stairs lead somewhere else
+  the passage     through the yellow house, it comes out of a little gatehouse at the square's north end. A model of the
+                  square stands on a table just inside, with a toy train going round it
   air pipes       four real ones, grown into organ pipes, each holding up a ball
   balconies       Hämeentie 54's. The building has gone
   Hämeentie 52    the tower, twice its height, with its roof hovering
@@ -358,6 +360,50 @@ for c, d in zip(yellow, yellow[1:] + yellow[:1]):
     if gate_u:
         # The courtyard passage. The frame stands against the wall, so the wall is out of the way of whoever steps in.
         p.portal("arch", *at(gate_u, 0, DEPTH / 2 + 0.12)[:2], 0.0, facing(uy, -ux))
+        TABLE = at(gate_u - 4.2, 0, 1.6)[:2]
+
+
+# ---- the toy square, on a table by the passage ---------------------------------------------------
+TOY, TOP = 1 / 56, 0.95
+MIDDLE = (-2.0, 15.0)        # the square's middle, which goes in the middle of the table
+toy = lambda q: (TABLE[0] + (q[0] - MIDDLE[0]) * TOY, TABLE[1] + (q[1] - MIDDLE[1]) * TOY)
+cylinder("static", "coffee", *TABLE, 1.08, TOP - 0.06, TOP, n=40)
+p.add("static", "coffee", [(*q, TOP) for q in disc_poly(*TABLE, 1.08, 40)], [tuple(range(40))])
+cylinder("static", "darkMetal", *TABLE, 0.07, 0, TOP - 0.06, n=12)
+cylinder("static", "darkMetal", *TABLE, 0.45, 0, 0.04, n=24)
+prism("decor", "cobalt", disc_poly(*TABLE, 1.02, 40), TOP, TOP + 0.005)                     # the sea
+prism("decor", "checkerFloor", [toy(q) for q in SQUARE], TOP, TOP + 0.02)
+prism("decor", "ochrePlaster", [toy(q) for q in yellow], TOP, TOP + 19.8 * TOY)
+prism("decor", "redRoof", [toy(q) for q in outset(yellow, 0.6)], TOP + 19.8 * TOY, TOP + 24 * TOY, top=[toy(q) for q in outset(yellow, -2.6)])
+a, b = toy(GLASS_A), toy((GLASS_A[0] + TRACK[0] * GLASS_LEN, GLASS_A[1] + TRACK[1] * GLASS_LEN))
+rod("decor", "pavingGlass", (*a, TOP + 0.025), (*b, TOP + 0.025), 2 * GLASS_HALF * TOY)
+plank("decor", "darkMetal", *toy(((CANOPY[0] + CANOPY[1]) / 2, (CANOPY[2] + CANOPY[3]) / 2)),
+      (CANOPY[1] - CANOPY[0]) * TOY, (CANOPY[3] - CANOPY[2]) * TOY, TOP + 0.08, TOP + 0.09)
+# The toy metro flies round once a lap, like the real one.
+RING = 0.9
+lathe("decor", "darkMetal", *TABLE, [(RING - 0.01, TOP + 0.2), (RING + 0.01, TOP + 0.2), (RING + 0.01, TOP + 0.21), (RING - 0.01, TOP + 0.21)], n=48)
+train = p.mover("toytrain", pivot=(*TABLE, 0), spin=1, every=LAP, casts=False)
+for car in range(4):
+    angle = math.radians(-16 * car)
+    x, y = TABLE[0] + RING * math.cos(angle), TABLE[1] + RING * math.sin(angle)
+    plank(train, "trainOrange", x, y, 0.07, 0.23, TOP + 0.21, TOP + 0.29, yaw=angle, base=True)
+
+
+# ---- where the passage comes out: a gatehouse at the north end -----------------------------------
+GATE = (-2.5, 47.0)
+gx, gy = GATE
+p.portal("arch", gx, gy, 0.0, 0.0)
+for side in (-1, 1):
+    plank("static", "ochrePlaster", gx + side * 2.6, gy + 0.55, 2.1, 2.3, 0, 5.2)
+plank("static", "ochrePlaster", gx, gy + 1.5, 3.1, 0.4, 0, 5.2)
+plank("static", "ochrePlaster", gx, gy + 0.55, 3.1, 2.3, DOOR_H + FRAME, 5.2)
+for x0, x1, y0, y1 in ((gx - 3.75, gx - 1.55, gy - 0.7, gy + 1.8), (gx + 1.55, gx + 3.75, gy - 0.7, gy + 1.8), (gx - 1.55, gx + 1.55, gy + 1.6, gy + 1.8)):
+    plank("decor", "darkGranite", (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0, 1.6)
+plank("decor", "whitePlaster", gx, gy + 0.55, 7.6, 2.6, 4.95, 5.2)
+prism("static", "redRoof", outset([(gx - 3.65, gy - 0.6), (gx + 3.65, gy - 0.6), (gx + 3.65, gy + 1.7), (gx - 3.65, gy + 1.7)], 0.3),
+      5.2, 6.8, top=[(gx - 1.6, gy + 0.55), (gx + 1.6, gy + 0.55), (gx + 1.6, gy + 0.56), (gx - 1.6, gy + 0.56)])
+for a, b in (((gx - 3.65, gy + 1.7), (gx - 3.65, gy - 0.6)), ((gx + 3.65, gy - 0.6), (gx + 3.65, gy + 1.7))):
+    arch(on_wall(a, b), 1.15, 2.3, 1.25, 2.0)
 
 
 # ---- what's left of Hämeentie ----------------------------------------------------------------
@@ -815,4 +861,4 @@ p.start["reach"] = 62.0
 # On an upright phone that's a narrow slice, so stand further back and turn to the M, with three of the panes below it.
 upright = p.empty("start_portrait", "start", (-17, 36, 0), math.radians(208.5))
 upright["portrait"], upright["tilt"] = 1, -0.06
-p.finish("sornainen", "coldNight")
+p.finish("sornainen", {"stairs": "marketMorning", "arch": "kurvi"})

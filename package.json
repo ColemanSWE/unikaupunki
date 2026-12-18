@@ -13,8 +13,7 @@
     "drive": "node scripts/drive.mjs",
     "city": "node scripts/fetch-city.mjs",
     "sornainen": "blender -b --python-exit-code 1 --python blender/sornainen.py --",
-    "hakaniemi": "blender -b --python-exit-code 1 --python blender/hakaniemi.py --",
-    "rooms": "blender -b --python-exit-code 1 --python blender/rooms.py --"
+    "hakaniemi": "blender -b --python-exit-code 1 --python blender/hakaniemi.py --"
   },
   "dependencies": {
     "three": "^0.187.0"

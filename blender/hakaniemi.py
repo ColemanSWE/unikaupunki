@@ -377,4 +377,4 @@ lettering("KIRJAT", "darkMetal", tx - 0.5, ty, WALK + 3.28, 0.3, facing(-1, 0))
 
 p.start = p.empty("start", "start", (0, 1.2, HIGH), 0)
 p.start["reach"] = 96.0
-p.finish("hakaniemi", "kurvi")
+p.finish("hakaniemi", {"stairs": "kurvi", "hall": "marketMorning", "bridge": "marketMorning", "book": "marketMorning"})

@@ -133,12 +133,16 @@ to check, and should find it still true.
 **Built (2026-12-18):** those three ([the market](hakaniemi/market.jpg), [the drawer](hakaniemi/drawer.jpg),
 [the bridge](hakaniemi/bridge.jpg), [the book](hakaniemi/book.jpg), [the stall](hakaniemi/stall.jpg)), with the hall as a tackle box whose trays step out with the disc, the book's covers
 opening with it, and beyond the bridge a carpenter's rule that unfolds, a step higher each length, until it climbs over
-the near shelter as seen from the landing. Still to come: the coin and the trays' knocks, the paper swish, the bridge's
-clicks, and the Circle House's short way round.
+the near shelter as seen from the landing. Still to come: the coin and the Circle House's short way round.
+
+**Sounds (2026-12-18):** once a lap, as loud as the disc is high, so a shut market is quiet: the trays knock D4, A4 and
+E5 on beats 9, 10 and 11, a page turns in the book on 17, and from 25 the rule's joints click open, one each half beat,
+as many as the disc has opened (`MARKET` in `src/audio/score.ts`). No F, so the fourth pane still decides the chord.
+The coin's roll up to F5 waits for that reason.
 
 ### 4. The passage in the yellow house
 
-Codex wants it to return to this same square, at the north end. It now leads to the hall.
+Codex wants it to return to this same square, at the north end. It led to a placeholder hall.
 
 **Proposal:** do that, but come out *on the ceiling's scale*: the same square at a tenth of the size, on a table, with
 the train running round it like a toy. It needs doorways that can change size, which we can't do yet.
@@ -146,7 +150,11 @@ the train running round it like a toy. It needs doorways that can change size, w
 **Codex (2026-12-17):** Come out at the north end at full size. Put the table just inside the passage. Look down
 at the toy train going under the glass, then look up to see the same orange tail come out in the square.
 
-**Answer:**
+**Answer (owner, 2026-12-18):** Take care of it, go with your gut.
+
+**Built (2026-12-18):** Codex's. The passage comes out of an ochre gatehouse at the north end, and the gatehouse leads
+back. Just inside the passage a café table holds the square at a fifty-sixth of the size, the house and the glass and the
+station roof, on a painted sea, and a four-car toy metro goes round it once a lap on a wire. The hall is gone.
 
 ### 5. What's missing from the square?
 

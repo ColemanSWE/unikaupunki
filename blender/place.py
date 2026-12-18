@@ -245,8 +245,9 @@ class Place:
             self.scene.collection.objects.link(o)
         self.soup.clear()
 
-    def finish(self, name, sky_beyond):
-        """Exports the place, then renders its arrival view for comparison."""
+    def finish(self, name, beyond):
+        """Exports the place, then renders its arrival view for comparison. beyond is the sky each doorway's pair
+        leads to, by pair name, since the browser fills a doorway with the haze of the place on the other side."""
         os.makedirs(PUBLIC, exist_ok=True)
         os.makedirs(OUT, exist_ok=True)
         self.settle()
@@ -258,8 +259,9 @@ class Place:
             return
         BL.setup(self.scene, samples=SAMPLES)
         BL.sky(self.scene, self.sky)
-        fill = BL.flat("beyond", BL.LOOK["skies"][sky_beyond]["haze"])
         for p in self.portals:
+            sky = beyond[p["pair"]]
+            fill = bpy.data.materials.get(f"beyond_{sky}") or BL.flat(f"beyond_{sky}", BL.LOOK["skies"][sky]["haze"])
             h = DOOR_H / 2
             me = bpy.data.meshes.new("fill")
             me.from_pydata([(-DOOR_W / 2, 0, 0), (DOOR_W / 2, 0, 0), (DOOR_W / 2, 0, 2 * h), (-DOOR_W / 2, 0, 2 * h)],

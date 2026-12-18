@@ -7,8 +7,9 @@ thresholds of the same size, one in each place, and a fixed move that carries yo
 (`src/scene/portal.ts`). Nothing says the two have to agree about where they are, which is the whole trick.
 
 In Sörnäinen the station's stairs go down 3.4 m and come out at the top of a landing above the water at Hakaniemi. Turn
-round there and the same stairs go back up to the square. The yellow house's passage leads to the hall, on the level, and
-the hall's arch leads back.
+round there and the same stairs go back up to the square. The yellow house's passage comes out of a
+gatehouse at the north end of the same square, 33 m away, and the gatehouse leads back into the house (2026-12-18, Codex's
+answer to docs/dream-brief.md, 4). The placeholder hall it used to lead to is gone.
 
 Both sides can be in the same place. Hakaniemi has three such (2026-12-18, from Codex's pass in docs/dream-brief.md, 3):
 
@@ -60,11 +61,11 @@ You hear a place from 7 m off its doorway. At the threshold both are equally lou
 ## Speed
 
 Pixels are what costs, so measure at the screen's real density. On a MacBook Pro (M4, Chrome, full screen at
-3024x1724, 2026-12-16) the walk down the stairs into the hall averages 104 fps with sound on, and looking round 119,
+3024x1724, 2026-12-16) the walk down the stairs into the hall (a placeholder hall, since removed) averages 104 fps with sound on, and looking round 119,
 on a 120 Hz screen. Before the work below it was 18 and 21. Those figures are from the first
 test, two small rooms. The square draws more, and hasn't been measured on that Mac. `npm run drive` prints the speed
 with the frame limit off, at 1600x900. On the Windows PC it was built on, two runs gave 184 and 218 fps on the square
-and 251 and 300 in the hall.
+and 251 and 300 in that hall.
 Making Helsinginkatu and Hämeentie walkable then cost about 7%: 114 fps against 123, old and new scene measured in turn on a
 slower day. The square is slower because so much of it moves by itself, and each moving thing is drawn
 separately. **Not tried on a real phone yet.**

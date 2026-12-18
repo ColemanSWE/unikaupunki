@@ -14,11 +14,11 @@ It's a walkable city of small places joined by impossible connections (owner, 20
   Take the city away, keep a few things people would remember, and let each do one impossible thing.
 - **On a PC, ordinary first-person controls** (owner, 2026-12-17): the mouse is captured, and things are used through an
   E prompt up close. Nothing there should need click and drag. Phones keep their thumbs.
-- The hall and `src/audio/score.ts` are placeholders; no music has been chosen.
+- `src/audio/score.ts` is a placeholder; no music has been chosen.
 - Look values live in `look/bryce.json`. The formulas exist twice (`blender/bryce_look.py`, `src/look/`): change
   both, then `npm run compare`.
-- Scenes are built by re-runnable Blender scripts, in background mode. `npm run sornainen`, `npm run hakaniemi` and
-  `npm run rooms` rewrite `public/scenes/rooms/`, which is committed; `blender/out/` and `blender/data/` aren't.
+- Scenes are built by re-runnable Blender scripts, in background mode. `npm run sornainen` and `npm run hakaniemi`
+  rewrite `public/scenes/rooms/`, which is committed; `blender/out/` and `blender/data/` aren't.
 - The panes' notes and beats (`PANES` in `src/audio/score.ts`) and the train's pace (`blender/sornainen.py`) have to
   agree; `npm test` checks them against the built glTF.
 - Real shops get an invented name.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BeatClock, StepScheduler } from './clock'
-import { chordLevelFor, cutoffFor, flickAt, LAP, mixFor, snapsAt } from './score'
+import { chordLevelFor, cutoffFor, flickAt, LAP, marketAt, mixFor, PANES, snapsAt } from './score'
 
 describe('BeatClock', () => {
   it('converts both ways from a late start', () => {
@@ -46,17 +46,17 @@ describe('the disc', () => {
 
 describe('walking between places', () => {
   it('sounds the same on both sides of a threshold', () => {
-    const before = mixFor('sornainen', [{ to: 'hall', distance: 0 }])
-    const after = mixFor('hall', [{ to: 'sornainen', distance: 0 }])
+    const before = mixFor('sornainen', [{ to: 'hakaniemi', distance: 0 }])
+    const after = mixFor('hakaniemi', [{ to: 'sornainen', distance: 0 }])
     expect(before.sornainen).toBeCloseTo(after.sornainen)
-    expect(before.hall).toBeCloseTo(after.hall)
+    expect(before.hakaniemi).toBeCloseTo(after.hakaniemi)
   })
 
   it('leaves the far place silent out of earshot, at a steady loudness all the way', () => {
-    expect(mixFor('sornainen', [{ to: 'hall', distance: 30 }]).hall).toBeCloseTo(0)
+    expect(mixFor('sornainen', [{ to: 'hakaniemi', distance: 30 }]).hakaniemi).toBeCloseTo(0)
     for (const distance of [0, 1, 3, 6, 9]) {
-      const { sornainen, hall } = mixFor('sornainen', [{ to: 'hall', distance }, { to: 'hall', distance: 20 }])
-      expect(sornainen ** 2 + hall ** 2).toBeCloseTo(1)
+      const { sornainen, hakaniemi } = mixFor('sornainen', [{ to: 'hakaniemi', distance }, { to: 'hakaniemi', distance: 20 }])
+      expect(sornainen ** 2 + hakaniemi ** 2).toBeCloseTo(1)
     }
   })
 })
@@ -74,5 +74,30 @@ describe('the awning', () => {
     expect(flickAt(8, true)).toBeCloseTo(1)
     expect(flickAt(8, false)).toBeLessThan(0.01)
     expect(flickAt(7.9, true)).toBeLessThan(0.01)
+  })
+})
+
+describe('the market at Hakaniemi', () => {
+  const lap = (disc: number) => Array.from({ length: 2 * LAP }, (_, step) => ({ beat: step / 2, ...marketAt(step / 2, disc) }))
+
+  it('is quiet while it is shut', () => {
+    expect(lap(0).filter((m) => m.trays.length || m.page || m.click)).toEqual([])
+  })
+
+  it('knocks its trays upwards, turns a page, then clicks the rule open', () => {
+    const open = lap(1)
+    expect(open.filter((m) => m.trays.length).map((m) => [m.beat, m.trays[0]])).toEqual([[9, 293.66], [10, 440], [11, 659.26]])
+    expect(open.filter((m) => m.page).map((m) => m.beat)).toEqual([17])
+    expect(open.filter((m) => m.click).map((m) => m.beat)).toEqual([25, 25.5, 26, 26.5, 27, 27.5, 28, 28.5])
+  })
+
+  it('opens as many joints of the rule as the disc has, and is as loud as the disc is high', () => {
+    expect(lap(0.3).filter((m) => m.click)).toHaveLength(3)
+    expect(lap(0.3)[18].loudness).toBe(0.3)
+  })
+
+  it('leaves F to the fourth pane', () => {
+    const f = PANES[3].hz
+    for (const disc of [0.2, 0.6, 1]) for (const m of lap(disc)) for (const hz of m.trays) expect(Math.abs(Math.log2(hz / f) % 1)).toBeGreaterThan(0.05)
   })
 })

@@ -15,7 +15,7 @@
   import Stick from './ui/Stick.svelte'
   import Ticket from './ui/Ticket.svelte'
 
-  // For scripts/ and for trying things: ?disc=0.5, ?panes=0101, ?pulled, ?place=hall, ?still (no motion, no band, no UI), ?flat
+  // For scripts/ and for trying things: ?disc=0.5, ?panes=0101, ?pulled, ?place=hakaniemi, ?still (no motion, no band, no UI), ?flat
   // (doorways filled with plain colour, as in the Cycles frames).
   const params = new URLSearchParams(location.search)
   const still = params.has('still')

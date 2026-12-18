@@ -6,8 +6,8 @@
  * In the installed Chrome: loading, and a file that doesn't arrive; sound and its volume; looking round with
  * the mouse captured; grabbing the disc at its prompt, and moving it by looking, by the arrow keys and by its slider; the glass
  * panes by the train, the ticket, the number keys and the prompt; the streets to their ends; the walk across the square and down the stairs to Hakaniemi, its awning, the
- * hall's drawer to its roof, laps of the Long Bridge, the book to the stall, and back up; through the house's passage to the hall
- * and back; the picture
+ * hall's drawer to its roof, laps of the Long Bridge, the book to the stall, and back up; through the house's passage to the
+ * gatehouse at the north end and back; the picture
  * just before and just after every threshold; people wandering everywhere at random, who mustn't fall or get stuck;
  * and a phone-sized touch window. Screenshots go to blender/out/rooms/drive_*.png. --poster saves the arrival view as the site's poster.
  */
@@ -184,11 +184,11 @@ try {
   assert.deepEqual(seen, [...seen].sort((a, b) => a - b), 'and only forwards')
   await slow.waitForSelector('html[data-ready]', { state: 'attached', timeout: 60_000 })
   await slow.unroute('**/*.glb')
-  await slow.route('**/hall.glb', (route) => route.abort())
+  await slow.route('**/hakaniemi.glb', (route) => route.abort())
   await slow.reload()
   await slow.getByRole('button', { name: 'Try again' }).waitFor()
   assert.equal(await bar.count(), 0, 'the bar goes when loading fails')
-  await slow.unroute('**/hall.glb')
+  await slow.unroute('**/hakaniemi.glb')
   await slow.getByRole('button', { name: 'Try again' }).click()
   await ready(slow)
   await slow.context().close()
@@ -334,7 +334,7 @@ try {
   for (const [x, y] of [[37, -124], [34.5, -142]]) await go(page, x, y)
   await page.getByRole('button', { name: 'Reset' }).click()
 
-  // Past the disc and over the glass, round to the station, down the stairs, across the hall, and back by the passage.
+  // Past the disc and over the glass, round to the station, down the stairs, round Hakaniemi, and through the passage.
   await go(page, -6, 3)
   await page.screenshot({ path: `${OUT}/drive_glass.png` })
   await go(page, -12, -3)
@@ -345,7 +345,7 @@ try {
   await page.screenshot({ path: `${OUT}/drive_stairs.png` })
   await go(page, 6, -8.4)
   const landing = await where(page)
-  assert.equal(landing.place, 2, 'the stairs lead to Hakaniemi')
+  assert.equal(landing.place, 1, 'the stairs lead to Hakaniemi')
   assert.ok(Math.abs(landing.y - 1.65) < 0.02, `and come out on its landing (${landing.y})`)
   assert.match(await page.locator('[aria-live]').textContent(), /Hakaniemi/, 'the new place is announced')
   await page.screenshot({ path: `${OUT}/drive_hakaniemi.png` })
@@ -355,7 +355,7 @@ try {
   await capture(page)
   await face(page, 2.75, 29.2, 1.62)
   await prompt('Pull the awning open').waitFor()
-  const swung = () => page.evaluate(() => Math.max(...view.places[2].movers.map((m) => m.group.rotation.y)))
+  const swung = () => page.evaluate(() => Math.max(...view.places[1].movers.map((m) => m.group.rotation.y)))
   const folded = await swung()
   /** The loudest high end over a few seconds. The awning is the only thing here that has much. */
   const crackle = async (ms) => {
@@ -386,7 +386,7 @@ try {
   for (const [x, y] of [[1.4, 24.5], [1.4, 14.5], [-12, 14.5]]) await go(page, x, y)
   await go(page, -12, 20)
   let at = await where(page)
-  assert.ok(at.place === 2 && near(at, -12, 24.6, 9.12), `the hall's bottom drawer opens on its roof (${JSON.stringify(at)})`)
+  assert.ok(at.place === 1 && near(at, -12, 24.6, 9.12), `the hall's bottom drawer opens on its roof (${JSON.stringify(at)})`)
   await page.screenshot({ path: `${OUT}/drive_roof.png` })
   await go(page, -12, 30)
   await go(page, -12, 20)
@@ -416,21 +416,22 @@ try {
   await go(page, -12, -8.4)
   assert.ok((await where(page)).y > -0.1, 'and up the stairs')
 
-  // The yellow house's passage, to the hall and back.
+  // The yellow house's passage comes out of a gatehouse at the north end of the same square, and goes back.
   const [ax, ay, nx, ny] = await page.evaluate(() => {
-    const { matrix: { elements: e }, normal } = player.portals.find((q) => q.pair === 'arch' && q.place === 0)
+    const { matrix: { elements: e }, normal } = player.portals.find((q) => q.pair === 'arch' && Math.hypot(q.matrix.elements[12] + 2.5, q.matrix.elements[14] + 47) > 5)
     return [e[12], -e[14], normal.x, -normal.z]
   })
-  for (const [x, y] of [[-12, -3], [-6, 3], [-5, 14], [ax + 4 * nx, ay + 4 * ny], [ax - nx, ay - ny]]) await go(page, x, y)
-  assert.equal((await where(page)).place, 1, 'the passage leads to the hall')
-  assert.match(await page.locator('[aria-live]').textContent(), /hall/, 'which is announced')
-  await page.screenshot({ path: `${OUT}/drive_hall.png` })
-  const hallFps = await speed(page)
-  await go(page, 6.5, 3)
-  await go(page, 6.5, 9)
+  for (const [x, y] of [[-12, -3], [-6, 3], [-5, 14], [ax + 4 * nx, ay + 4 * ny]]) await go(page, x, y)
+  await page.screenshot({ path: `${OUT}/drive_table.png` })
+  await go(page, ax - nx, ay - ny)
+  const gate = await where(page)
+  assert.ok(gate.place === 0 && Math.hypot(gate.x + 2.5, -gate.z - 46.6) < 1, `the passage comes out at the north end (${JSON.stringify(gate)})`)
+  await page.screenshot({ path: `${OUT}/drive_gate.png` })
+  await go(page, -2.5, 40)
+  await go(page, -2.5, 52)
   const back = await where(page)
-  assert.equal(back.place, 0, 'the arch leads back to the square')
-  assert.ok(back.y > -1, 'up at street level')
+  assert.ok(back.place === 0 && Math.hypot(back.x - ax, -back.z - ay) < 1.2, 'and the gatehouse goes back through the house')
+  assert.ok(Math.abs(back.y) < 0.05, 'at street level')
   await page.screenshot({ path: `${OUT}/drive_back.png` })
   assert.equal(await page.evaluate(() => window.__contexts.length), 1, 'one audio context, never doubled')
 
@@ -503,7 +504,7 @@ try {
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const still = { forward: 0, right: 0, hurry: false }
     const ahead = { forward: 1, right: 0, hurry: true }
-    const lows = [0, 0, 9], highs = [0, 0, 0], visits = [0, 0, 0], stuck = []
+    const lows = [0, 9], highs = [0, 0], visits = [0, 0], stuck = []
     const reach = { x: [0, 0], z: [0, 0] }
     const market = { x: [0, 0], z: [0, 0] }
     const from = { place: player.place, feet: player.feet.clone(), yaw: player.yaw }
@@ -515,8 +516,8 @@ try {
       // The last of them start at Hakaniemi: on the landing, along the walk, under the awning, on the hall's roof, out on
       // the bridge and in the book.
       const there = [[3, 1.65, 3], [0, 0.12, 50], [6, 0, 28], [-12, 9.12, 30], [0, 0.12, 75], [-10, 0.12, 54]][person % 6]
-      if (person >= 48) player.putAt({ place: 2, feet: from.feet.clone().set(there[0], there[1], -there[2]), yaw: 0 })
-      else player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 1, feet: from.feet.clone().set(0, 0, 8), yaw: 0 })
+      if (person >= 48) player.putAt({ place: 1, feet: from.feet.clone().set(there[0], there[1], -there[2]), yaw: 0 })
+      else player.putAt(person < 16 ? from : end ? { place: 0, feet: from.feet.clone().set(end[0], 0, -end[1]), yaw: 0 } : { place: 0, feet: from.feet.clone().set(-2.5, 0, -40), yaw: 0 })
       player.yaw = random() * 7
       for (let leg = 0; leg < 60; leg++) {
         player.walk(0.5 + random() * 3, ahead)
@@ -525,7 +526,7 @@ try {
         visits[place]++
         lows[place] = Math.min(lows[place], feet.y)
         highs[place] = Math.max(highs[place], feet.y)
-        const been = [reach, , market][place]
+        const been = [reach, market][place]
         if (been) for (const k of ['x', 'z']) been[k] = [Math.min(been[k][0], feet[k]), Math.max(been[k][1], feet[k])]
         // From here, at least one way out.
         const here = { place, feet: feet.clone(), yaw: player.yaw }
@@ -545,8 +546,8 @@ try {
   })
   console.log(`     wanderers: ${JSON.stringify(wander)}`)
   assert.deepEqual(wander.stuck, [], 'nobody gets stuck')
-  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.1 && wander.lows[2] > -0.01, 'nobody falls')
-  assert.ok(Math.max(...wander.highs.slice(0, 2)) < 0.1 && wander.highs[2] < 9.2, 'or climbs onto anything')
+  assert.ok(wander.lows[0] > -3.6 && wander.lows[1] > -0.01, 'nobody falls')
+  assert.ok(wander.highs[0] < 0.1 && wander.highs[1] < 9.2, 'or climbs onto anything')
   assert.ok(wander.visits.every((n) => n > 100), 'they got about')
   assert.ok(wander.reach.x[0] < -110 && wander.reach.x[1] > 120 && wander.reach.z[1] > 100, 'to the ends of the streets')
   assert.ok(wander.market.z[0] < -54 && wander.market.x[1] > 9, 'and all over Hakaniemi')
@@ -580,7 +581,7 @@ try {
 
   assert.deepEqual([...new Set(problems)], [], 'nothing in the console')
   console.log(`ok   high band ${closed.highDb.toFixed(0)} to ${opened.highDb.toFixed(0)} dB, peak ${opened.peak.toFixed(2)}`)
-  console.log(`     unlimited fps on this machine: square ${squareFps}, Hakaniemi ${marketFps}, hall ${hallFps}, phone-sized ${phoneFps}`)
+  console.log(`     unlimited fps on this machine: square ${squareFps}, Hakaniemi ${marketFps}, phone-sized ${phoneFps}`)
 } finally {
   await browser.close()
   await server.close()

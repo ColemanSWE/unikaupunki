@@ -1,5 +1,5 @@
 /**
- * Measures the browser's picture against the Cycles frames from blender/sornainen.py and blender/rooms.py.
+ * Measures the browser's picture against the Cycles frames from blender/sornainen.py and blender/hakaniemi.py.
  *
  *   npm run build && npm run compare
  *
@@ -24,7 +24,7 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H } })
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`[browser] ${m.text()}`))
   page.on('pageerror', (e) => console.log(`[browser] ${e.message}`))
-  for (const place of ['sornainen', 'hakaniemi', 'hall']) {
+  for (const place of ['sornainen', 'hakaniemi']) {
     for (const pct of [30, 100]) {
       const ref = `${OUT}/${place}_${pct}.png`
       if (!existsSync(ref)) throw new Error(`${ref} is missing: run npm run sornainen, npm run hakaniemi and npm run rooms first`)

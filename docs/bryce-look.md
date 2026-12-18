@@ -33,16 +33,16 @@ materials in Blender too. Image textures aren't carried across yet: add that wit
 
 ## How close it is
 
-1600x900, each place from where you arrive, with the disc low and high and the doorways filled with flat colour
-(2026-12-16):
+1600x900, each place from where you arrive, with the disc low and high and the doorways filled with flat colour:
+the haze of the place each leads to, in both. The gatehouse put Sörnäinen's figures up by 0.3, most of it, as far as the
+difference picture shows, in its windows' reflections.
 
 | | Mean difference, of 255 | Pixels more than 24 out |
 | --- | --- | --- |
-| Sörnäinen | 7.1 to 7.3 | 9.7 to 10.4% |
+| Sörnäinen (2026-12-18) | 7.4 to 7.5 | 11.0 to 11.9% |
 | Hakaniemi (2026-12-18) | 7.2 to 10.1 | 13.0 to 23.3% |
-| Hall | 2.6 to 2.8 | 1.7 to 1.8% |
 
-Walls, floor, sky and shadows on the square match as closely as the hall does. The rest of the difference is in two
+Walls, floor, sky and shadows on the square match as closely as they did in a plain test hall, since removed (2.6 to 2.8). The rest of the difference is in two
 kinds of place, both known and neither obvious without the reference beside it:
 
 - **Windows, pipes, balls and other shiny things.** Cycles mirrors the square exactly. The browser looks the reflection
